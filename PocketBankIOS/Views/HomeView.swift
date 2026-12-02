@@ -9,8 +9,7 @@ import SwiftUI
 
 struct HomeView: View {
     
-    @State private var viewModel = HomeViewModel()
-    @State private var showRewards = false
+    let viewModel: HomeViewModel
 
     @Binding var selectedTab: AppTab
     @Binding var selectedProfile: UserProfile
@@ -19,11 +18,11 @@ struct HomeView: View {
 
         ZStack(alignment: .top) {
 
-            AppColors.background
+            Constants.Colors.backGroundGreen
                 .ignoresSafeArea()
 
             // Preenche o topo, incluindo a Dynamic Island
-            AppColors.primary
+            Constants.Colors.calmGreen
                 .frame(height: 120)
                 .ignoresSafeArea(edges: .top)
 
@@ -46,7 +45,10 @@ struct HomeView: View {
 
                         progressSection
 
-                        quickAccessSection
+                        if selectedProfile == .child {
+
+                            quickAccessSection
+                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, -16)
@@ -54,49 +56,25 @@ struct HomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $showRewards) {
-            Text("Prêmios")
-                .presentationDetents([.medium, .large])
-        }
     }
 
     // MARK: - Saldo disponível
 
     private var balanceCard: some View {
 
-        VStack(alignment: .leading, spacing: 16) {
+        BalanceCard(
+            title: selectedProfile == .child
+                ? "SALDO DISPONÍVEL"
+                : "SALDO DISPONÍVEL DO LUCAS",
 
-            HStack(alignment: .top) {
+            balance: viewModel.currency(
+                viewModel.home.availableBalance
+            ),
 
-                VStack(alignment: .leading, spacing: 6) {
-
-                    Text(
-                        selectedProfile == .child
-                            ? "SALDO DISPONÍVEL"
-                            : "SALDO DISPONÍVEL DO LUCAS"
-                    )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Text(viewModel.currency(
-                        viewModel.home.availableBalance
-                    ))
-                    .font(.system(size: 34, weight: .bold))
-                }
-
-                Spacer()
-
-                cardIcon("dollarsign", yellow: true)
-            }
-
-            Text("No cofrinho: \(viewModel.currency(viewModel.home.savingsBalance))")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 22))
-        .foregroundStyle(AppColors.textPrimary)
+            savings: viewModel.currency(
+                viewModel.home.savingsBalance
+            )
+        )
     }
 
     // MARK: - Seu resumo
@@ -151,13 +129,13 @@ struct HomeView: View {
 
                 Text(value)
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(Constants.Colors.textGreenDark)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
 
                 Text(action)
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(Constants.Colors.calmGreen)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -198,7 +176,7 @@ struct HomeView: View {
                 }
 
                 ProgressView(value: viewModel.home.progress)
-                    .tint(AppColors.progress)
+                    .tint(Constants.Colors.progress)
 
                 VStack(alignment: .leading, spacing: 6) {
 
@@ -207,13 +185,13 @@ struct HomeView: View {
 
                     Text("Recompensa: \(viewModel.home.reward)")
                         .font(.subheadline)
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(Constants.Colors.calmGreen)
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.white, in: RoundedRectangle(cornerRadius: 20))
-            .foregroundStyle(AppColors.textPrimary)
+            .foregroundStyle(Constants.Colors.textGreenDark)
         }
     }
 
@@ -227,8 +205,13 @@ struct HomeView: View {
 
             VStack(alignment: .leading, spacing: 20) {
 
-                Button {
-                    showRewards = true
+                NavigationLink {
+
+                    if selectedProfile == .child {
+
+                        RewardsView(viewModel: viewModel)
+                    }
+
                 } label: {
 
                     HStack(spacing: 12) {
@@ -239,7 +222,7 @@ struct HomeView: View {
 
                             Text("Prêmios")
                                 .font(.headline)
-                                .foregroundStyle(AppColors.textPrimary)
+                                .foregroundStyle(Constants.Colors.textGreenDark)
 
                             Text("Escolha algo especial")
                                 .font(.subheadline)
@@ -261,7 +244,10 @@ struct HomeView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white, in: RoundedRectangle(cornerRadius: 20))
+            .background(
+                .white,
+                in: RoundedRectangle(cornerRadius: 20)
+            )
         }
     }
 
@@ -271,7 +257,7 @@ struct HomeView: View {
 
         Text(title)
             .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(AppColors.textPrimary)
+            .foregroundStyle(Constants.Colors.textGreenDark)
     }
 
     private func cardIcon(
@@ -282,19 +268,22 @@ struct HomeView: View {
         Image(systemName: icon)
             .font(.system(size: 22, weight: .semibold))
             .foregroundStyle(
-                yellow ? AppColors.yellowDark : AppColors.primary
+                yellow ? Constants.Colors.backGroundYellowDark : Constants.Colors.calmGreen
             )
             .frame(width: 46, height: 46)
             .background(
-                yellow ? AppColors.yellowLight : AppColors.greenLight,
+                yellow ? Constants.Colors.backGroundYellowLight : Constants.Colors.calmGreenLight,
                 in: RoundedRectangle(cornerRadius: 14)
             )
     }
 }
 
 #Preview {
-    HomeView(
-        selectedTab: .constant(.home),
-        selectedProfile: .constant(.child)
-    )
+    NavigationStack {
+        HomeView(
+            viewModel: HomeViewModel(),
+            selectedTab: .constant(.home),
+            selectedProfile: .constant(.child)
+        )
+    }
 }

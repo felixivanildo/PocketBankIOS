@@ -8,80 +8,90 @@
 import SwiftUI
 
 struct AppHeader: View {
+    
 
-    let title: String
+    var title: String? = nil
+
     var subtitle: String? = nil
     var icon: String? = nil
+    var onBack: (() -> Void)? = nil
 
-    @Binding var selectedProfile: UserProfile
+    var selectedProfile: Binding<UserProfile>? = nil
 
     var body: some View {
 
         VStack(alignment: .leading, spacing: 8) {
 
-            HStack(spacing: 8) {
+            if let title {
 
-                Text(title)
-                    .font(.system(size: 28, weight: .bold))
+                HStack(spacing: 8) {
 
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 24))
+                    Text(title)
+                        .font(.system(size: 28, weight: .bold))
+
+                    if let icon {
+                        Image(systemName: icon)
+                            .font(.system(size: 24))
+                    }
+
+                    if let selectedProfile {
+                        profileMenu(selectedProfile)
+                    }
                 }
-
-                profileMenu
             }
 
             if let subtitle {
+
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.85))
             }
 
-            Label(
-                "Perfil \(selectedProfile.role.lowercased())",
-                systemImage: selectedProfile.icon
-            )
-            .font(.caption)
-            .fontWeight(.medium)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(.white.opacity(0.15), in: Capsule())
+            if let selectedProfile {
+
+                Label(
+                    "Perfil \(selectedProfile.wrappedValue.role.lowercased())",
+                    systemImage: selectedProfile.wrappedValue.icon
+                )
+                .font(.caption)
+                .fontWeight(.medium)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    .white.opacity(0.15),
+                    in: Capsule()
+                )
+            }
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.top, title == nil ? 0 : 12)
         .padding(.bottom, 36)
         .background {
-            AppColors.primary
+
+            Constants.Colors.calmGreen
                 .ignoresSafeArea(edges: .top)
         }
     }
 
     // MARK: - Alterar perfil
 
-    private var profileMenu: some View {
+    private func profileMenu(
+        _ profile: Binding<UserProfile>
+    ) -> some View {
 
         Menu {
 
-            ForEach(UserProfile.allCases) { profile in
+            Picker("Alterar perfil", selection: profile) {
 
-                Button {
-                    selectedProfile = profile
-                } label: {
+                ForEach(UserProfile.allCases) { item in
 
-                    HStack {
-
-                        Label(
-                            "\(profile.name) - \(profile.role)",
-                            systemImage: profile.icon
-                        )
-
-                        if selectedProfile == profile {
-                            Image(systemName: "checkmark")
-                        }
-                    }
+                    Label(
+                        "\(item.name) - \(item.role)",
+                        systemImage: item.icon
+                    )
+                    .tag(item)
                 }
             }
 
@@ -97,21 +107,11 @@ struct AppHeader: View {
             }
             .foregroundStyle(.white)
             .padding(10)
-            .background(.white.opacity(0.20), in: Capsule())
+            .background(
+                .white.opacity(0.20),
+                in: Capsule()
+            )
         }
         .accessibilityLabel("Alterar perfil")
-    }
-}
-
-#Preview {
-    VStack {
-        AppHeader(
-            title: "Olá, Lucas!",
-            subtitle: "Vamos fazer seu dinheiro crescer?",
-            icon: "sun.max.fill",
-            selectedProfile: .constant(.child)
-        )
-
-        Spacer()
     }
 }

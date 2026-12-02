@@ -38,18 +38,18 @@ enum UserProfile: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .child:
-            return "Vamos fazer seu dinheiro crescer?"
+            return Constants.Strings.homeFilhoSubTitulo
 
         case .parent:
-            return "Acompanhe a evolução financeira do Lucas."
+            return Constants.Strings.homePaisSubTitulo
         }
     }
 }
 
 struct HomeModel {
 
-    var availableBalance = 125.00
-    var savingsBalance = 45.00
+    var availableBalance: Decimal = 125.00
+    var savingsBalance: Decimal = 45.00
 
     var pendingMissions = 3
 

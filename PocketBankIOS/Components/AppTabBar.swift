@@ -8,6 +8,7 @@
 import SwiftUI
 
 enum AppTab {
+
     case home
     case bingo
     case savings
@@ -17,8 +18,9 @@ struct AppTabBar: View {
 
     @State private var selectedTab: AppTab = .home
 
-    @AppStorage("selectedProfile")
-    private var selectedProfile: UserProfile = .child
+    @State private var selectedProfile: UserProfile = .child
+
+    @State private var viewModel = HomeViewModel()
 
     var body: some View {
 
@@ -29,10 +31,19 @@ struct AppTabBar: View {
                 systemImage: "house",
                 value: AppTab.home
             ) {
-                HomeView(
-                    selectedTab: $selectedTab,
-                    selectedProfile: $selectedProfile
-                )
+
+                NavigationStack {
+
+                    HomeView(
+                        viewModel: viewModel,
+                        selectedTab: $selectedTab,
+                        selectedProfile: $selectedProfile
+                    )
+                    .toolbarVisibility(
+                        .hidden,
+                        for: .navigationBar
+                    )
+                }
             }
 
             Tab(
@@ -40,6 +51,7 @@ struct AppTabBar: View {
                 systemImage: "square.grid.3x3",
                 value: AppTab.bingo
             ) {
+
                 Text("Bingo")
             }
 
@@ -48,10 +60,11 @@ struct AppTabBar: View {
                 systemImage: "banknote",
                 value: AppTab.savings
             ) {
+
                 Text("Cofrinho")
             }
         }
-        .tint(AppColors.primary)
+        .tint(Constants.Colors.calmGreen)
         .tabBarMinimizeBehavior(.never)
         .preferredColorScheme(.light)
     }

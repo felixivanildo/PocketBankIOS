@@ -13,6 +13,7 @@ enum Constants {
         static let calmGreen = Color("078F98")
         static let cardWhite = Color("FFFFFF")
         static let backGroundGreen = Color("F2FAF8")
+        static let strokeGreen = Color("E0EEEA")
     }
     
     enum Layout {
@@ -21,6 +22,7 @@ enum Constants {
         static let cardMaxHeight: CGFloat = 141.03
         static let cardCornerRadius: CGFloat = 22
         static let cardDefaultPadding: CGFloat = 20
+        static let cardDefaultStrokeThickness: CGFloat = 1
    }
     
   

@@ -21,6 +21,8 @@ struct AppTabBar: View {
     @State private var selectedProfile: UserProfile = .child
 
     @State private var viewModel = HomeViewModel()
+    
+    @State private var savingsViewModel = SavingsViewModel()
 
     var body: some View {
 
@@ -61,7 +63,11 @@ struct AppTabBar: View {
                 value: AppTab.savings
             ) {
 
-                Text("Cofrinho")
+                SavingsView(
+                    viewModel: savingsViewModel,
+                    selectedTab: $selectedTab,
+                    selectedProfile: $selectedProfile
+                )
             }
         }
         .tint(Constants.Colors.calmGreen)

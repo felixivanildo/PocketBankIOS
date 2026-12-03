@@ -8,60 +8,92 @@
 
 import SwiftUI
 
-struct ContentView: View {
+struct SavingsView: View {
     // Instancia o ViewModel e observa suas alterações
-    @StateObject private var viewModel = ContentViewModel()
+    let viewModel: SavingsViewModel
+
+    @Binding var selectedTab: AppTab
+    @Binding var selectedProfile: UserProfile
     
     var body: some View {
-        VStack {
-            HStack(spacing: 0) {
-                VStack(alignment: .leading) {
-                    Text(viewModel.titleText)
-                        .font(.custom("Inter-Font", size: 11.28))
-                        .fontWeight(.bold)
-                    
-                    Text(viewModel.formattedAmount)
-                        .padding(.top, 4.46)
-                        .font(.custom("Inter-Font", size: 33))
-                        .fontWeight(.bold)
-                    
-                    Text(viewModel.subtitleText)
-                        .padding(.top, 2)
-                        .font(.custom("Inter-Font", size: 13.54))
-                }
-                .padding(Constants.Layout.cardDefaultPadding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        ZStack(alignment: .top) {
+            
+            Constants.Colors.backGroundGreen
+                .ignoresSafeArea()
+
+            // Preenche o topo, incluindo a Dynamic Island
+            Constants.Colors.calmGreen
+                .frame(height: 120)
+                .ignoresSafeArea(edges: .top)
+            
+            ScrollView(showsIndicators: false) {
+            VStack{
                 
-                VStack {
-                    Image(viewModel.iconName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 42, maxHeight: 42)
-                        .padding(.bottom, 24)
-                        .padding(.trailing, 30)
-                }
-                .frame(maxWidth: 100, maxHeight: .infinity)
+                AppHeader(
+                    title: "Olá, \(selectedProfile.name)!",
+                    subtitle: selectedProfile.subtitle,
+                    icon: "sun.max.fill",
+                    selectedProfile: $selectedProfile
+                )
+                
+                VStack (spacing: 16){
+                    
+                 balanceCard
+                 goalCard
+                 investimentosCard
+                   
+                }.padding(.horizontal, 20)
+                    .padding(.top, -16)
+                    .padding(.bottom, 24)
+                    .zIndex(1)
+                
+              }
                 
             }
-            .frame(
-                minWidth: Constants.Layout.cardMinWidth,
-                maxWidth: Constants.Layout.cardMaxWidth,
-                maxHeight: Constants.Layout.cardMaxHeight
-            )
-            .background(Color(Constants.Colors.cardWhite))
-            .cornerRadius(Constants.Layout.cardCornerRadius)
-            .overlay(
-                RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius)
-                    .stroke(Color(Constants.Colors.strokeGreen), lineWidth: Constants.Layout.cardDefaultStrokeThickness)
-            )
+                
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(Constants.Colors.backGroundGreen))
-        
-        AppTabBar()
     }
+    
+private var balanceCard: some View {
+        BalanceCard(
+            title: selectedProfile == .child
+                ? "SALDO DISPONÍVEL"
+                : "SALDO DISPONÍVEL DO LUCAS",
+            balance:
+                viewModel.formattedAmount(viewModel.model.balance)
+            ,
+            savings: viewModel.formattedAmount(viewModel.model.savedAmount)
+        )
+    }
+    
+    private var goalCard: some View {
+        GoalCard(
+            goalName: viewModel.model.goalName,
+            balance: viewModel.formattedAmount(viewModel.model.savedAmount),
+            savings:  viewModel.formattedAmount(viewModel.model.savings),
+            moneyGoal:  viewModel.formattedAmount(viewModel.model.moneyGoal),
+            progress: viewModel.calculateProgress(viewModel.model.moneyGoal, viewModel.model.balance)
+        )
+    }
+
+
+    private var investimentosCard: some View {
+        VStack(alignment: .leading, spacing: 12){
+            Text("Area de Investimentos")
+                .font(.system(size: 20, weight: .bold))
+                .frame(alignment: .leading)
+            
+            InvestimentosCard()
+        }}
+
 }
 
+
 #Preview {
-    ContentView()
-}
+    NavigationStack {
+        SavingsView(
+            viewModel: SavingsViewModel(),
+            selectedTab: .constant(.savings),
+            selectedProfile: .constant(.child)
+        )
+    }}

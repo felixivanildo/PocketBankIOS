@@ -9,7 +9,11 @@ import Foundation
 
 struct SavingsCardModel {
     let title: String
-    let savedAmount: Double
-    let subtitle: String
-    let iconName: String
+    let savedAmount: Decimal
+    var goalName: String? = nil
+    let balance: Decimal
+    var savings: Decimal
+    var moneyGoal: Decimal
+    var progress: Double
+    
 }

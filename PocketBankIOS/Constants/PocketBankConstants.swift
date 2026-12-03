@@ -40,6 +40,10 @@ enum Constants {
         static let premiosSubTitulo: String = "Suas conquistas viram momentos especiais!"
         static let homeFilhoSubTitulo: String = "Vamos fazer seu dinheiro crescer?"
         static let homePaisSubTitulo: String = "Acompanhe a evolução financeira do Lucas."
+        static let investimentosTitulo: String = "Aprenda como o dinheiro cresce"
+        static let investimentosSubTitulo: String = "Conheça LCI, CDB e ETF."
+        static let investimentosSubTitulo2: String = "Ver opções e informações"
+        static let goalCardTitulo: String = "Minha meta:"
     }
     
 }

@@ -9,14 +9,19 @@
 import Foundation
 import Combine
 
-class ContentViewModel: ObservableObject {
-    @Published private var model: SavingsCardModel
+@Observable
+class SavingsViewModel {
+    
+    private(set) var model: SavingsCardModel
     
     init(model: SavingsCardModel = SavingsCardModel(
         title: "TOTAL GUARDADO",
         savedAmount: 45.00,
-        subtitle: "Dinheiro Virtual - simulacao",
-        iconName: "Fun Dollar Sign"
+        goalName: "Bicicleta",
+        balance: 125.00,
+        savings: 45.00,
+        moneyGoal: 200.00,
+        progress: 0
     )) {
         self.model = model
     }
@@ -26,29 +31,27 @@ class ContentViewModel: ObservableObject {
         model.title
     }
     
-    var formattedAmount: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.locale = Locale(identifier: "pt_BR")
-        // Retorna algo como "R$ 45,00" (ou "RS 45,00" se preferir manter literal)
-        return formatter.string(from: NSNumber(value: model.savedAmount)) ?? "R$ 0,00"
+    func formattedAmount(_ value: Decimal) -> String {
+        
+        value.formatted(
+            .currency(code: "BRL")
+            .locale(Locale(identifier: "pt_BR")))
     }
     
-    var subtitleText: String {
-        model.subtitle
-    }
     
-    var iconName: String {
-        model.iconName
+   
+    func calculateProgress(_ goal: Decimal, _ balance: Decimal) -> Double {
+        //previne divisao por 0
+        guard goal > 0 else { return 0.0 }
+        
+        let result = balance / goal
+        let doubleValue = NSDecimalNumber(decimal: result).doubleValue
+        
+        return min(max(doubleValue, 0.0), 1.0)
     }
-    
-    // Exemplo de ação futura que a View pode chamar
-    func addSavings(amount: Double) {
-        model = SavingsCardModel(
-            title: model.title,
-            savedAmount: model.savedAmount + amount,
-            subtitle: model.subtitle,
-            iconName: model.iconName
-        )
-    }
+
+
+   
 }
+
+

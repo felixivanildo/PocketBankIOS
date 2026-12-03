@@ -21,6 +21,7 @@ enum Constants {
         static let textGreenDark = Color("103B40")
         static let progress = Color("39A875")
         static let strokeGreen = Color("E0EEEA")
+        static let balanceMovimentationGreen = Color("DBF5EC")
 
     }
     

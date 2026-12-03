@@ -27,7 +27,7 @@ struct SavingsView: View {
                 .ignoresSafeArea(edges: .top)
             
             ScrollView(showsIndicators: false) {
-            VStack{
+                VStack (spacing: 0){
                 
                 AppHeader(
                     title: "Olá, \(selectedProfile.name)!",
@@ -39,16 +39,16 @@ struct SavingsView: View {
                 VStack (spacing: 16){
                     
                  balanceCard
-                 goalCard
+                 goalCardFunc(){
+                     selectedTab = .bingo
+                 }
                  investimentosCard
                    
                 }.padding(.horizontal, 20)
                     .padding(.top, -16)
                     .padding(.bottom, 24)
-                    .zIndex(1)
                 
               }
-                
             }
                 
         }
@@ -66,7 +66,20 @@ private var balanceCard: some View {
         )
     }
     
-    private var goalCard: some View {
+    
+private func goalCardFunc(
+        onTap: @escaping () -> Void
+    ) -> some View {
+
+    Button(action: onTap) {
+        goalCard
+    }
+    .buttonStyle(.plain)
+}
+
+
+private var goalCard: some View {
+    VStack(alignment: .leading, spacing: 12){
         GoalCard(
             goalName: viewModel.model.goalName,
             balance: viewModel.formattedAmount(viewModel.model.savedAmount),
@@ -75,17 +88,18 @@ private var balanceCard: some View {
             progress: viewModel.calculateProgress(viewModel.model.moneyGoal, viewModel.model.balance)
         )
     }
+}
 
 
-    private var investimentosCard: some View {
+private var investimentosCard: some View {
         VStack(alignment: .leading, spacing: 12){
             Text("Area de Investimentos")
                 .font(.system(size: 20, weight: .bold))
                 .frame(alignment: .leading)
             
             InvestimentosCard()
-        }}
-
+        }
+    }
 }
 
 

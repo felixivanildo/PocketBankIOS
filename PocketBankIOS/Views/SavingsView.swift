@@ -11,6 +11,9 @@ import SwiftUI
 struct SavingsView: View {
     // Instancia o ViewModel e observa suas alterações
     let viewModel: SavingsViewModel
+    let balanceModel: BalanceMovimentationViewModel
+    
+    @State private var isSheetShown = false
 
     @Binding var selectedTab: AppTab
     @Binding var selectedProfile: UserProfile
@@ -42,7 +45,12 @@ struct SavingsView: View {
                  goalCardFunc(){
                      selectedTab = .bingo
                  }
-                 investimentosCard
+                    
+                investimentosCardFunc {
+                    isSheetShown = !isSheetShown
+                }
+                    
+                 balanceMovment
                    
                 }.padding(.horizontal, 20)
                     .padding(.top, -16)
@@ -51,9 +59,35 @@ struct SavingsView: View {
               }
             }
                 
+        }.sheet(isPresented: $isSheetShown) {
+            VStack(spacing: 16) {
+                Text("Detalhes da Operação")
+                    .font(.headline)
+                    .padding(.top, 24)
+
+                Text("Transferência Pix recebida • R$ 1.250,00")
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button("Fechar") {
+                    isSheetShown = false
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(.green, in: RoundedRectangle(cornerRadius: 14))
+                .foregroundStyle(.white)
+            }
+            .padding(20)
+            // Controla as alturas possíveis do Bottom Sheet
+            .presentationDetents([.medium, .large])
+            // Mostra a barrinha cinza de arrastar no topo
+            .presentationDragIndicator(.visible)
         }
     }
     
+    
+
 private var balanceCard: some View {
         BalanceCard(
             title: selectedProfile == .child
@@ -90,6 +124,15 @@ private var goalCard: some View {
     }
 }
 
+private func investimentosCardFunc(
+        onTap: @escaping () -> Void
+    ) -> some View {
+        Button(action: onTap){
+            investimentosCard
+        }
+        .buttonStyle(.plain)
+}
+    
 
 private var investimentosCard: some View {
         VStack(alignment: .leading, spacing: 12){
@@ -100,13 +143,35 @@ private var investimentosCard: some View {
             InvestimentosCard()
         }
     }
+    
+private var balanceMovment: some View {
+    ScrollView{
+        LazyVStack(alignment: .leading){
+            Text("Extrato Recente")
+                .font(.system(size: 20, weight: .semibold))
+            ForEach(balanceModel.model, id: \.balanceOperationId){
+                item in
+                BalanceMoviment(
+                    balanceIconName: balanceModel.extractIconRawValue(item.balanceIconName).rawValue,
+                    operationDescription: item.operationDescription,
+                    operationTipe: item.operationType,
+                    operationWhen: formatOperationDate(item.operationWhen ?? ""),
+                    operationAmount: currency(item.operationAmount)
+                )
+            }
+        }
+    }
 }
+
+}
+
 
 
 #Preview {
     NavigationStack {
         SavingsView(
             viewModel: SavingsViewModel(),
+            balanceModel: BalanceMovimentationViewModel(),
             selectedTab: .constant(.savings),
             selectedProfile: .constant(.child)
         )

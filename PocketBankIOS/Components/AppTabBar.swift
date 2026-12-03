@@ -23,6 +23,8 @@ struct AppTabBar: View {
     @State private var viewModel = HomeViewModel()
     
     @State private var savingsViewModel = SavingsViewModel()
+    
+    @State private var balanceViewModel = BalanceMovimentationViewModel()
 
     var body: some View {
 
@@ -65,6 +67,7 @@ struct AppTabBar: View {
 
                 SavingsView(
                     viewModel: savingsViewModel,
+                    balanceModel: balanceViewModel,
                     selectedTab: $selectedTab,
                     selectedProfile: $selectedProfile
                 )

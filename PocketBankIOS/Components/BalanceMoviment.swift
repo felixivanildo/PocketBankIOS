@@ -13,6 +13,7 @@ struct BalanceMoviment: View {
     var operationDescription: String? = nil
     var operationTipe: String? = nil
     var operationWhen: String? = nil
+    var operationAmount: String? = nil
     var isEntrance: Bool = true
     
     var body: some View {
@@ -36,25 +37,21 @@ struct BalanceMoviment: View {
                     .font(.system(size: 12, weight: .thin))
             }
             
-           Spacer() 
+           Spacer()
                        
            if isEntrance {
-               Image(systemName: "dollarsign")
-                   .font(.system(size: 22, weight: .bold))
-                   .foregroundStyle(Constants.Colors.backGroundYellowDark)
-                   .frame(width: 46, height: 46)
-                   .background(
-                       Constants.Colors.backGroundYellowLight,
-                       in: RoundedRectangle(cornerRadius: 14)
-                   )
+               Text("+ \(operationAmount ?? "")")
+                   .font(.system(size: 13, weight: .bold))
+                   .foregroundStyle(Constants.Colors.progress)
+           } else {
+               Text("- \(operationAmount ?? "")")
+                   .font(.system(size: 13, weight: .bold))
+                   .foregroundStyle(Constants.Colors.textGreenTitle)
+
            }
         }
-        .padding(20)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                .white,
-                in: RoundedRectangle(cornerRadius: 22)
-                )
     }
 }
 
@@ -63,6 +60,7 @@ struct BalanceMoviment: View {
         balanceIconName: "arrow.up.right",
         operationDescription: "Investimento em LCI",
         operationTipe: "saida de conta",
-        operationWhen: "Hoje"
+        operationWhen: "Hoje",
+        operationAmount: "R$ 400,00"
     )
 }

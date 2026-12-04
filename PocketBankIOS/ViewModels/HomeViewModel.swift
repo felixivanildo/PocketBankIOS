@@ -39,6 +39,113 @@ final class HomeViewModel {
             icon: "sun.max.fill"
         )
     ]
+    
+    // MARK: - Missões
+    private(set) var missions: [MissionModel] = [
+
+        MissionModel(
+            title: "Arrumar o quarto",
+            description: "Guardar os brinquedos e arrumar a cama",
+            reward: 5,
+            icon: "house",
+            status: .awaitingApproval,
+            submissionMessage: "Concluí a tarefa!"
+        ),
+
+        MissionModel(
+            title: "Ler por 20 minutos",
+            description: "Ler um livro durante 20 minutos",
+            reward: 3,
+            category: .studies,
+            icon: "book.fill",
+            status: .awaitingApproval,
+            submissionMessage: "Terminei minha leitura!"
+        ),
+
+        MissionModel(
+            title: "Organizar os brinquedos",
+            description: "Guardar todos os brinquedos",
+            reward: 4,
+            icon: "star.fill",
+            status: .pending
+        ),
+
+        MissionModel(
+            title: "Ajudar na cozinha",
+            description: "Ajudar a organizar a mesa",
+            reward: 8,
+            icon: "heart.fill",
+            status: .approved
+        )
+    ]
+    
+    var pendingMissions: [MissionModel] {
+        missions.filter { $0.status != .approved }
+    }
+
+    var completedMissions: [MissionModel] {
+        missions.filter { $0.status == .approved }
+    }
+
+    var awaitingApprovalCount: Int {
+        missions.filter {
+            $0.status == .awaitingApproval
+        }.count
+    }
+
+    var pendingMissionCount: Int {
+        pendingMissions.count
+    }
+    
+    func addMission(_ form: MissionFormModel) {
+
+        guard form.isValid else { return }
+
+        missions.append(form.toModel())
+    }
+    
+    func approveMission(_ mission: MissionModel) {
+
+        guard let index = missions.firstIndex(
+            where: { $0.id == mission.id }
+        ) else {
+            return
+        }
+
+        guard missions[index].status == .awaitingApproval else {
+            return
+        }
+
+        missions[index].status = .approved
+        missions[index].approvedAt = .now
+
+        home.availableBalance += missions[index].reward
+    }
+    
+    func rejectMission(
+        _ mission: MissionModel,
+        reason: String
+    ) {
+
+        guard let index = missions.firstIndex(
+            where: { $0.id == mission.id }
+        ) else {
+            return
+        }
+
+        guard missions[index].status == .awaitingApproval else {
+            return
+        }
+
+        let message = reason.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
+        guard !message.isEmpty else { return }
+
+        missions[index].status = .rejected
+        missions[index].rejectionReason = message
+    }
 
     // MARK: - Formatação monetária
 

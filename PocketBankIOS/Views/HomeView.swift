@@ -13,6 +13,8 @@ struct HomeView: View {
 
     @Binding var selectedTab: AppTab
     @Binding var selectedProfile: UserProfile
+    
+    @State private var showMissions = false
 
     var body: some View {
 
@@ -56,6 +58,13 @@ struct HomeView: View {
                 }
             }
         }
+        .navigationDestination(isPresented: $showMissions) {
+
+            if selectedProfile == .parent {
+
+                MissionsView(viewModel: viewModel)
+            }
+        }
     }
 
     // MARK: - Saldo disponível
@@ -83,31 +92,33 @@ struct HomeView: View {
 
         VStack(alignment: .leading, spacing: 12) {
 
-            sectionTitle(
-                selectedProfile == .child
-                    ? "Seu resumo"
-                    : "Resumo"
-            )
+            sectionTitle("Seu resumo")
 
             HStack(spacing: 12) {
 
                 summaryCard(
                     title: "MISSÕES",
-                    value: "\(viewModel.home.pendingMissions) pendentes",
-                    action: "Ver missões"
-                ) {
-                    selectedTab = .bingo
-                }
+                    value: "\(viewModel.pendingMissionCount) pendentes",
+                    action: selectedProfile == .parent
+                        ? "Gerenciar missões"
+                        : "Ver missões",
+                    onTap: {
+                        if selectedProfile == .parent {
+                            showMissions = true
+                        }
+                    }
+                )
 
                 summaryCard(
                     title: "COFRINHO",
                     value: viewModel.currency(
                         viewModel.home.savingsBalance
                     ),
-                    action: "Ver extrato"
-                ) {
-                    selectedTab = .savings
-                }
+                    action: "Ver extrato",
+                    onTap: {
+                        selectedTab = .savings
+                    }
+                )
             }
         }
     }

@@ -20,6 +20,8 @@ enum Constants {
         static let textGreenTitle = Color("637D7E")
         static let textGreenDark = Color("103B40")
         static let progress = Color("39A875")
+        static let danger = Color("D65C5C")
+        static let dangerLight = Color("FBE7E5")
     }
     
     enum Layout {
@@ -36,6 +38,10 @@ enum Constants {
         static let premiosSubTitulo: String = "Suas conquistas viram momentos especiais!"
         static let homeFilhoSubTitulo: String = "Vamos fazer seu dinheiro crescer?"
         static let homePaisSubTitulo: String = "Acompanhe a evolução financeira do Lucas."
+        static let missoesTitulo: String =  "Missões"
+        static let missoesPaiSubtitulo: String = "Gerencie as missões do Lucas"
+        static let novaMissaoTitulo: String =  "Nova Missão"
+        static let novaMissaoSubtitulo: String = "Crie um desafio para seu filho"
     }
     
 }

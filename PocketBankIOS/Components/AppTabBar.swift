@@ -52,7 +52,16 @@ struct AppTabBar: View {
                 value: AppTab.bingo
             ) {
 
-                Text("Bingo")
+                NavigationStack {
+
+                    BingoView(
+                        viewModel: viewModel
+                    )
+                    .toolbarVisibility(
+                        .hidden,
+                        for: .navigationBar
+                    )
+                }
             }
 
             Tab(

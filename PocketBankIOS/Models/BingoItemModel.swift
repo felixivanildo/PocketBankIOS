@@ -1,0 +1,19 @@
+//
+//  BingoItemModel.swift
+//  PocketBankIOS
+//
+//  Created by Moraes, Thomas Pozzer on 07/12/26.
+//
+
+import Foundation
+
+struct BingoItem: Identifiable {
+
+    let id: Int
+
+    let task: String
+
+    let reward: String
+
+    var completed: Bool
+}

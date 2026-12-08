@@ -9,6 +9,7 @@ import Foundation
 
 enum MissionStatus: String {
     case pending = "Pendente"
+    case suggestionPending = "Sugestão pendente"
     case awaitingApproval = "Aguardando aprovação"
     case approved = "Aprovada"
     case rejected = "Rejeitada"
@@ -40,6 +41,7 @@ struct MissionModel: Identifiable {
     var description: String
     var childName: String = "Lucas"
     var reward: Decimal
+    var createdByChild: Bool = false
 
     var startDate: Date = .now
     var endDate: Date = .now

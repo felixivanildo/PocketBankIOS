@@ -53,7 +53,7 @@ struct HomeModel {
 
     var pendingMissions = 3
 
-    var completedChallenges = 4
+    var completedChallenges = 0
     var totalChallenges = 9
 
     var reward = "noite de cinema"

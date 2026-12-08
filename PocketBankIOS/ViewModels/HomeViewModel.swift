@@ -79,8 +79,77 @@ final class HomeViewModel {
         )
     ]
     
+    func suggestMission(
+        title: String,
+        description: String,
+        reward: Decimal
+    ) {
+
+        missions.append(
+
+            MissionModel(
+
+                title: title,
+                description: description,
+                reward: reward,
+                createdByChild: true,
+                category: .other,
+                icon: "lightbulb.fill",
+                status: .suggestionPending,
+                
+            )
+        )
+    }
+    
+    func approveSuggestion(
+        _ mission: MissionModel
+    ) {
+
+        guard let index = missions.firstIndex(
+            where: { $0.id == mission.id }
+        ) else {
+            return
+        }
+
+        missions[index].status = .pending
+    }
+    
+    func submitMission(
+        _ mission: MissionModel,
+        message: String
+    ) {
+
+        guard let index = missions.firstIndex(
+            where: { $0.id == mission.id }
+        ) else {
+            return
+        }
+
+        missions[index].status = .awaitingApproval
+
+        missions[index].submissionMessage = message
+    }
+    
+    func rejectSuggestion(
+        _ mission: MissionModel
+    ) {
+
+        guard let index = missions.firstIndex(
+            where: { $0.id == mission.id }
+        ) else {
+            return
+        }
+
+        missions[index].status = .rejected
+    }
+    
     var pendingMissions: [MissionModel] {
-        missions.filter { $0.status != .approved }
+
+        missions.filter {
+
+            $0.status == .pending ||
+            $0.status == .awaitingApproval
+        }
     }
 
     var completedMissions: [MissionModel] {
@@ -183,4 +252,26 @@ final class HomeViewModel {
 
         rewards[index].received = true
     }
+    
+    // MARK: - Bingo
+
+    func completeBingoChallenge(
+        rewardValue: Decimal?
+    ) {
+
+        guard let rewardValue else {
+            return
+        }
+
+        home.availableBalance += rewardValue
+    }
+    
+
+    func updateBingoProgress(
+        completed: Int
+    ) {
+
+        home.completedChallenges = completed
+    }
+
 }

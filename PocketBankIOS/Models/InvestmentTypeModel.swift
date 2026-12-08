@@ -8,12 +8,19 @@
 import Foundation
 
 
-struct InvestmentTypeModel {
+struct InvestmentTypeModel: Identifiable {
     let investmentTypeId = UUID()
+    var id: UUID { investmentTypeId } // Necessário para Identifiable (útil em ForEach e .sheet)
+    
     var investmentName: String? = nil
     var investimentDescription: String? = nil
     var investmentAcronym: String? = nil
-
+    
+    static let `default` = InvestmentTypeModel(
+        investmentName: "",
+        investimentDescription: "",
+        investmentAcronym: ""
+    )
 }
 
 

@@ -17,8 +17,7 @@ enum BottomSheetPage {
 struct SavingsView: View {
     @Environment(\.dismiss) private var dismiss
     
-    // Instancia o ViewModel e observa suas alterações
-    let viewModel: SavingsViewModel
+    let homeViewModel: HomeViewModel
     let balanceModel: BalanceMovimentationViewModel
     let investmentModel: InvestmentTypeViewModel
     
@@ -96,10 +95,13 @@ private var balanceCard: some View {
             title: selectedProfile == .child
                 ? "SALDO DISPONÍVEL"
                 : "SALDO DISPONÍVEL DO LUCAS",
-            balance:
-                viewModel.formattedAmount(viewModel.model.balance)
-            ,
-            savings: viewModel.formattedAmount(viewModel.model.savedAmount)
+            balance: homeViewModel.currency(
+                homeViewModel.home.availableBalance
+            ),
+            savings: homeViewModel.currency(
+                homeViewModel.home.savingsBalance
+            ),
+            conversionBalance: homeViewModel.home.availableBalance
         )
     }
     
@@ -118,11 +120,17 @@ private func goalCardFunc(
 private var goalCard: some View {
     VStack(alignment: .leading, spacing: 12){
         GoalCard(
-            goalName: viewModel.model.goalName,
-            balance: viewModel.formattedAmount(viewModel.model.savedAmount),
-            savings:  viewModel.formattedAmount(viewModel.model.savings),
-            moneyGoal:  viewModel.formattedAmount(viewModel.model.moneyGoal),
-            progress: viewModel.calculateProgress(viewModel.model.moneyGoal, viewModel.model.balance)
+            goalName: homeViewModel.home.savingsGoalName,
+            balance: homeViewModel.currency(
+                homeViewModel.home.savingsBalance
+            ),
+            savings: homeViewModel.currency(
+                homeViewModel.home.savingsBalance
+            ),
+            moneyGoal: homeViewModel.currency(
+                homeViewModel.home.savingsGoalAmount
+            ),
+            progress: homeViewModel.home.savingsProgress
         )
     }
 }
@@ -488,7 +496,7 @@ private var dynamicRateCard: some View {
 #Preview {
     NavigationStack {
         SavingsView(
-            viewModel: SavingsViewModel(),
+            homeViewModel: HomeViewModel(),
             balanceModel: BalanceMovimentationViewModel(),
             investmentModel: InvestmentTypeViewModel(),
             selectedTab: .constant(.savings),

@@ -65,6 +65,12 @@ enum Constants {
     
     enum API {
         static let frankfurterBaseURL = "https://api.frankfurter.dev/v2"
+        static let bacenSelicURL = "https://bcb.gov.br/api/servico/sitebcb/taxaselic/ultima?withCredentialss=false"
+        static let bacenCdiBaseURL = "https://api.bcb.gov.br/dados/serie"
+        static let bacenCdiSeriesCode = "bcdata.sgs.12"
+        static let bacenIpcaSeriesCode = "bcdata.sgs.443"
+        static let bacenSelicSeriesCode = "bcdata.sgs.11"
+        static let bacenCdiLatestDataPath = "dados/ultimos/1?formato=json"
     }
     
 }

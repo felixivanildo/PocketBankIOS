@@ -22,8 +22,6 @@ struct AppTabBar: View {
 
     @State private var viewModel = HomeViewModel()
     
-    @State private var savingsViewModel = SavingsViewModel()
-    
     @State private var balanceViewModel = BalanceMovimentationViewModel()
     
     @State private var investmentViewModel = InvestmentTypeViewModel()
@@ -77,7 +75,7 @@ struct AppTabBar: View {
             ) {
 
                 SavingsView(
-                    viewModel: savingsViewModel,
+                    homeViewModel: viewModel,
                     balanceModel: balanceViewModel,
                     investmentModel: investmentViewModel,
                     selectedTab: $selectedTab,

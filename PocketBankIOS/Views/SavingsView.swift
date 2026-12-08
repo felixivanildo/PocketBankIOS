@@ -20,9 +20,8 @@ struct SavingsView: View {
     let homeViewModel: HomeViewModel
     let investmentModel: InvestmentTypeViewModel
     
-    var onInvest: ((Double) -> Void)? = nil
-
-    @State private var amount: Double = 0.0
+    @State private var amount: Decimal = 0
+    @State private var showInvestmentError = false
     @FocusState private var isInputFocused: Bool
     @State private var isSheetShown = false
     @State private var selectedSheet: BottomSheetPage = BottomSheetPage.default
@@ -265,7 +264,7 @@ private var investmentDetailsSheet: some View {
 
                         InfoSection(
                             title: "Liquidez",
-                            description: "Resgate depende das regras do produto."
+                            description: selectedInvestment.investmentLiquidity.title
                         )
 
                         InfoSection(
@@ -304,11 +303,11 @@ private var investmentDetailsSheet: some View {
                                }
 
                                // Atalhos rápidos compactos
-                               ForEach([5.0, 10.0, 20.0], id: \.self) { quickValue in
+                               ForEach([Decimal(5), Decimal(10), Decimal(20)], id: \.self) { quickValue in
                                    Button {
                                        amount += quickValue
                                    } label: {
-                                       Text("+\(Int(quickValue))")
+                                       Text("+\(NSDecimalNumber(decimal: quickValue).intValue)")
                                            .font(.system(size: 13, weight: .bold))
                                            .foregroundStyle(Constants.Colors.calmGreen)
                                            .frame(width: 44, height: 44)
@@ -334,12 +333,17 @@ private var investmentDetailsSheet: some View {
                        // Botão Principal (adapta o texto se houver valor digitado)
                        Button {
                            isInputFocused = false
-                           if amount > 0 {
-                               onInvest?(amount)
+                           guard homeViewModel.invest(
+                               amount: amount,
+                               in: selectedInvestment
+                           ) else {
+                               showInvestmentError = true
+                               return
                            }
+                           amount = 0
                            dismiss()
                        } label: {
-                           Text(amount > 0 ? "Investir R$ \(amount, specifier: "%.2f")" : "Investir")
+                           Text(amount > 0 ? "Investir \(homeViewModel.currency(amount))" : "Investir")
                                .font(.system(size: 16, weight: .bold))
                                .foregroundStyle(.black.opacity(0.85))
                                .frame(maxWidth: .infinity)
@@ -350,6 +354,7 @@ private var investmentDetailsSheet: some View {
                                )
                        }
                        .buttonStyle(.plain)
+                       .disabled(amount <= 0)
                     Button {
                         isSheetShown = false
                         selectedSheet = BottomSheetPage.default
@@ -373,6 +378,11 @@ private var investmentDetailsSheet: some View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(28)
+                .alert("Não foi possível investir", isPresented: $showInvestmentError) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Informe um valor positivo que não ultrapasse o saldo disponível.")
+                }
     }
 }
     

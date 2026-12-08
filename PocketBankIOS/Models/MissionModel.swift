@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum MissionStatus: String {
+enum MissionStatus: String, Codable {
     case pending = "Pendente"
     case suggestionPending = "Sugestão pendente"
     case awaitingApproval = "Aguardando aprovação"
@@ -15,7 +15,7 @@ enum MissionStatus: String {
     case rejected = "Rejeitada"
 }
 
-enum MissionCategory: String, CaseIterable, Identifiable {
+enum MissionCategory: String, CaseIterable, Identifiable, Codable {
     case home = "Casa"
     case studies = "Estudos"
     case health = "Saúde"
@@ -24,7 +24,7 @@ enum MissionCategory: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum MissionRecurrence: String, CaseIterable, Identifiable {
+enum MissionRecurrence: String, CaseIterable, Identifiable, Codable {
     case once = "Única"
     case daily = "Diária"
     case weekly = "Semanal"
@@ -33,9 +33,9 @@ enum MissionRecurrence: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-struct MissionModel: Identifiable {
+struct MissionModel: Identifiable, Codable {
 
-    let id = UUID()
+    let id: UUID
 
     var title: String
     var description: String
@@ -55,4 +55,38 @@ struct MissionModel: Identifiable {
     var submissionMessage: String? = nil
     var rejectionReason: String? = nil
     var approvedAt: Date? = nil
+
+    init(
+        id: UUID = UUID(),
+        title: String,
+        description: String,
+        childName: String = "Lucas",
+        reward: Decimal,
+        createdByChild: Bool = false,
+        startDate: Date = .now,
+        endDate: Date = .now,
+        category: MissionCategory = .home,
+        recurrence: MissionRecurrence = .once,
+        icon: String = "house",
+        status: MissionStatus = .pending,
+        submissionMessage: String? = nil,
+        rejectionReason: String? = nil,
+        approvedAt: Date? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.description = description
+        self.childName = childName
+        self.reward = reward
+        self.createdByChild = createdByChild
+        self.startDate = startDate
+        self.endDate = endDate
+        self.category = category
+        self.recurrence = recurrence
+        self.icon = icon
+        self.status = status
+        self.submissionMessage = submissionMessage
+        self.rejectionReason = rejectionReason
+        self.approvedAt = approvedAt
+    }
 }

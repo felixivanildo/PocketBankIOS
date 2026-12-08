@@ -22,7 +22,8 @@ final class InvestmentTypeViewModel {
         InvestmentTypeModel(
             investmentName: "Tesouro Direto",
             investimentDescription: "Títulos públicos federais de baixo risco e liquidez diária.",
-            investmentAcronym: "TD"
+            investmentAcronym: "TD",
+            investmentLiquidity: .daily
         ),
         InvestmentTypeModel(
             investmentName: "LCI",

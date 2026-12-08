@@ -11,86 +11,91 @@ import Observation
 @Observable
 final class HomeViewModel {
 
-    private static let balanceStorageKey = "pocketbank.balanceStorage"
+    @ObservationIgnored
+    private let storage: any PocketBankStorageProtocol
 
     private(set) var home: HomeModel
+    private(set) var missions: [MissionModel]
+    private(set) var rewards: [RewardModel]
+    private(set) var bingoChallenges: [BingoItem]
     private(set) var balanceMovements: [BalanceMovimentationModel]
+    private(set) var investments: [InvestmentRecordModel]
 
-    init() {
-        let savedState = Self.loadBalanceState()
-        var initialHome = HomeModel()
-        if let savedState {
-            initialHome.availableBalance = savedState.availableBalance
-        }
-        home = initialHome
-        balanceMovements = savedState?.movements ?? []
+    init(storage: any PocketBankStorageProtocol = UserDefaultsPocketBankStorage()) {
+        self.storage = storage
+        let defaults = Self.defaultStorageState()
+        let state = storage.load() ?? defaults
+        home = state.home
+        missions = state.missions.isEmpty ? defaults.missions : state.missions
+        rewards = state.rewards.isEmpty ? defaults.rewards : state.rewards
+        bingoChallenges = state.bingoChallenges.isEmpty
+            ? defaults.bingoChallenges
+            : state.bingoChallenges
+        balanceMovements = state.movements
+        investments = state.investments
     }
 
-    private(set) var rewards: [RewardModel] = [
-
-        RewardModel(
-            name: "Noite de cinema",
-            price: 15,
-            icon: "star.fill"
-        ),
-
-        RewardModel(
-            name: "Sorvete especial",
-            price: 10,
-            icon: "heart.fill"
-        ),
-
-        RewardModel(
-            name: "1h de videogame",
-            price: 12,
-            icon: "play.fill"
-        ),
-
-        RewardModel(
-            name: "Passeio em família",
-            price: 25,
-            icon: "sun.max.fill"
+    private static func defaultStorageState() -> PocketBankStorageState {
+        PocketBankStorageState(
+            home: HomeModel(),
+            missions: [
+                MissionModel(
+                    title: "Arrumar o quarto",
+                    description: "Guardar os brinquedos e arrumar a cama",
+                    reward: 5,
+                    icon: "house",
+                    status: .awaitingApproval,
+                    submissionMessage: "Concluí a tarefa!"
+                ),
+                MissionModel(
+                    title: "Ler por 20 minutos",
+                    description: "Ler um livro durante 20 minutos",
+                    reward: 3,
+                    category: .studies,
+                    icon: "book.fill",
+                    status: .awaitingApproval,
+                    submissionMessage: "Terminei minha leitura!"
+                ),
+                MissionModel(
+                    title: "Organizar os brinquedos",
+                    description: "Guardar todos os brinquedos",
+                    reward: 4,
+                    icon: "star.fill",
+                    status: .pending
+                ),
+                MissionModel(
+                    title: "Ajudar na cozinha",
+                    description: "Ajudar a organizar a mesa",
+                    reward: 8,
+                    icon: "heart.fill",
+                    status: .approved
+                )
+            ],
+            rewards: [
+                RewardModel(name: "Noite de cinema", price: 15, icon: "star.fill"),
+                RewardModel(name: "Sorvete especial", price: 10, icon: "heart.fill"),
+                RewardModel(name: "1h de videogame", price: 12, icon: "play.fill"),
+                RewardModel(name: "Passeio em família", price: 25, icon: "sun.max.fill")
+            ],
+            bingoChallenges: Self.defaultBingoChallenges(),
+            movements: [],
+            investments: []
         )
-    ]
-    
-    // MARK: - Missões
-    private(set) var missions: [MissionModel] = [
+    }
 
-        MissionModel(
-            title: "Arrumar o quarto",
-            description: "Guardar os brinquedos e arrumar a cama",
-            reward: 5,
-            icon: "house",
-            status: .awaitingApproval,
-            submissionMessage: "Concluí a tarefa!"
-        ),
-
-        MissionModel(
-            title: "Ler por 20 minutos",
-            description: "Ler um livro durante 20 minutos",
-            reward: 3,
-            category: .studies,
-            icon: "book.fill",
-            status: .awaitingApproval,
-            submissionMessage: "Terminei minha leitura!"
-        ),
-
-        MissionModel(
-            title: "Organizar os brinquedos",
-            description: "Guardar todos os brinquedos",
-            reward: 4,
-            icon: "star.fill",
-            status: .pending
-        ),
-
-        MissionModel(
-            title: "Ajudar na cozinha",
-            description: "Ajudar a organizar a mesa",
-            reward: 8,
-            icon: "heart.fill",
-            status: .approved
-        )
-    ]
+    private static func defaultBingoChallenges() -> [BingoItem] {
+        [
+            BingoItem(id: 1, task: "Varrer a casa", reward: "R$ 2,00", rewardValue: 2, completed: false),
+            BingoItem(id: 2, task: "Arrumar a cama", reward: "R$ 3,00", rewardValue: 3, completed: false),
+            BingoItem(id: 3, task: "Guardar brinquedos", reward: "15 min de videogame", rewardValue: nil, completed: false),
+            BingoItem(id: 4, task: "Lavar a louça", reward: "R$ 5,00", rewardValue: 5, completed: false),
+            BingoItem(id: 5, task: "Ajudar na cozinha", reward: "Sorvete especial", rewardValue: nil, completed: false),
+            BingoItem(id: 6, task: "Regar as plantas", reward: "R$ 2,00", rewardValue: 2, completed: false),
+            BingoItem(id: 7, task: "Dar comida ao pet", reward: "Escolher o filme", rewardValue: nil, completed: false),
+            BingoItem(id: 8, task: "Organizar mochila", reward: "R$ 3,00", rewardValue: 3, completed: false),
+            BingoItem(id: 9, task: "Separar roupas", reward: "Passeio no parque", rewardValue: nil, completed: false)
+        ]
+    }
     
     func suggestMission(
         title: String,
@@ -112,6 +117,7 @@ final class HomeViewModel {
                 
             )
         )
+        persistState()
     }
     
     func approveSuggestion(
@@ -125,6 +131,7 @@ final class HomeViewModel {
         }
 
         missions[index].status = .pending
+        persistState()
     }
     
     func submitMission(
@@ -141,6 +148,7 @@ final class HomeViewModel {
         missions[index].status = .awaitingApproval
 
         missions[index].submissionMessage = message
+        persistState()
     }
     
     func rejectSuggestion(
@@ -154,6 +162,7 @@ final class HomeViewModel {
         }
 
         missions[index].status = .rejected
+        persistState()
     }
     
     var pendingMissions: [MissionModel] {
@@ -184,6 +193,7 @@ final class HomeViewModel {
         guard form.isValid else { return }
 
         missions.append(form.toModel())
+        persistState()
     }
     
     func approveMission(_ mission: MissionModel) {
@@ -232,6 +242,7 @@ final class HomeViewModel {
 
         missions[index].status = .rejected
         missions[index].rejectionReason = message
+        persistState()
     }
 
     // MARK: - Formatação monetária
@@ -276,41 +287,98 @@ final class HomeViewModel {
             amount: redeemedReward.price
         )
     }
+
+    @discardableResult
+    func invest(
+        amount: Decimal,
+        in investment: InvestmentTypeModel
+    ) -> Bool {
+        guard amount > 0, home.availableBalance >= amount else {
+            return false
+        }
+
+        let name = [
+            investment.investmentName,
+            investment.investmentAcronym
+        ]
+        .compactMap {
+            $0?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        .first { !$0.isEmpty }
+        guard let name, !name.isEmpty else { return false }
+        let acronym = investment.investmentAcronym?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? name
+
+        home.availableBalance -= amount
+        let investmentRecord = InvestmentRecordModel(
+            investmentName: name,
+            investmentAcronym: acronym,
+            investedAmount: amount,
+            liquidityRule: investment.investmentLiquidity
+        )
+        investments.insert(investmentRecord, at: 0)
+        registerMovement(
+            description: "Aplicação em \(name)",
+            operationType: .exit,
+            amount: amount,
+            relatedInvestmentID: investmentRecord.id
+        )
+        return true
+    }
     
     // MARK: - Bingo
 
-    func completeBingoChallenge(
-        rewardValue: Decimal?,
-        description: String
-    ) {
-
-        guard let rewardValue, rewardValue > 0 else {
+    func toggleBingoChallenge(id: Int) {
+        guard let index = bingoChallenges.firstIndex(where: { $0.id == id }) else {
             return
         }
 
-        home.availableBalance += rewardValue
-        registerMovement(
-            description: "Desafio concluído: \(description)",
-            operationType: .entrance,
-            amount: rewardValue
-        )
-    }
-    
+        let wasCompleted = bingoChallenges[index].completed
+        bingoChallenges[index].completed.toggle()
 
-    func updateBingoProgress(
-        completed: Int
-    ) {
+        if !wasCompleted && !bingoChallenges[index].rewardGranted {
+            bingoChallenges[index].rewardGranted = true
 
-        home.completedChallenges = completed
+            if let rewardValue = bingoChallenges[index].rewardValue,
+               rewardValue > 0 {
+                home.availableBalance += rewardValue
+                appendMovement(
+                    description: "Desafio concluído: \(bingoChallenges[index].task)",
+                    operationType: .entrance,
+                    amount: rewardValue
+                )
+            }
+        }
+
+        home.completedChallenges = bingoChallenges.filter(\.completed).count
+        persistState()
     }
 
     private func registerMovement(
         description: String,
         operationType: OperationType,
-        amount: Decimal
+        amount: Decimal,
+        relatedInvestmentID: UUID? = nil
     ) {
         guard amount > 0 else { return }
 
+        appendMovement(
+            description: description,
+            operationType: operationType,
+            amount: amount,
+            relatedInvestmentID: relatedInvestmentID
+        )
+        persistState()
+    }
+
+    private func appendMovement(
+        description: String,
+        operationType: OperationType,
+        amount: Decimal,
+        relatedInvestmentID: UUID? = nil
+    ) {
         let isEntrance = operationType == .entrance
         balanceMovements.insert(
             BalanceMovimentationModel(
@@ -318,43 +386,27 @@ final class HomeViewModel {
                 operationDescription: description,
                 operationType: isEntrance ? "Crédito" : "Débito",
                 operationAmount: amount,
-                isEntrance: isEntrance
+                isEntrance: isEntrance,
+                relatedInvestmentID: relatedInvestmentID
             ),
             at: 0
         )
-        saveBalanceState()
     }
 
-    private func saveBalanceState() {
-        let state = PersistedBalanceState(
-            availableBalance: home.availableBalance,
-            movements: balanceMovements
+    private func persistState() {
+        let state = PocketBankStorageState(
+            home: home,
+            missions: missions,
+            rewards: rewards,
+            bingoChallenges: bingoChallenges,
+            movements: balanceMovements,
+            investments: investments
         )
 
         do {
-            let data = try JSONEncoder().encode(state)
-            UserDefaults.standard.set(data, forKey: Self.balanceStorageKey)
+            try storage.save(state)
         } catch {
-            NSLog("Falha ao salvar saldo e movimentações: %@", String(describing: error))
+            NSLog("Falha ao salvar os dados locais: %@", String(describing: error))
         }
     }
-
-    private static func loadBalanceState() -> PersistedBalanceState? {
-        guard let data = UserDefaults.standard.data(forKey: balanceStorageKey) else {
-            return nil
-        }
-
-        do {
-            return try JSONDecoder().decode(PersistedBalanceState.self, from: data)
-        } catch {
-            NSLog("Falha ao carregar saldo e movimentações: %@", String(describing: error))
-            return nil
-        }
-    }
-
-}
-
-private struct PersistedBalanceState: Codable {
-    let availableBalance: Decimal
-    let movements: [BalanceMovimentationModel]
 }

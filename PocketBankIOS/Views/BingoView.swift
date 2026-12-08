@@ -4,81 +4,6 @@ struct BingoView: View {
 
     let viewModel: HomeViewModel
 
-    @State private var items: [BingoItem] = [
-
-        BingoItem(
-            id: 1,
-            task: "Varrer a casa",
-            reward: "R$ 2,00",
-            rewardValue: 2,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 2,
-            task: "Arrumar a cama",
-            reward: "R$ 3,00",
-            rewardValue: 3,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 3,
-            task: "Guardar brinquedos",
-            reward: "15 min de videogame",
-            rewardValue: nil,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 4,
-            task: "Lavar a louça",
-            reward: "R$ 5,00",
-            rewardValue: 5,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 5,
-            task: "Ajudar na cozinha",
-            reward: "Sorvete especial",
-            rewardValue: nil,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 6,
-            task: "Regar as plantas",
-            reward: "R$ 2,00",
-            rewardValue: 2,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 7,
-            task: "Dar comida ao pet",
-            reward: "Escolher o filme",
-            rewardValue: nil,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 8,
-            task: "Organizar mochila",
-            reward: "R$ 3,00",
-            rewardValue: 3,
-            completed: false
-        ),
-
-        BingoItem(
-            id: 9,
-            task: "Separar roupas",
-            reward: "Passeio no parque",
-            rewardValue: nil,
-            completed: false
-        )
-    ]
-
     private let columns = [
 
         GridItem(.flexible(), spacing: 12),
@@ -88,19 +13,13 @@ struct BingoView: View {
 
     private var completedCount: Int {
 
-        items.filter { $0.completed }.count
-    }
-    
-    private func updateProgress() {
-
-        viewModel.updateBingoProgress(
-            completed: completedCount
-        )
+        viewModel.bingoChallenges.filter(\.completed).count
     }
 
     private var progress: Double {
 
-        Double(completedCount) / Double(items.count)
+        guard !viewModel.bingoChallenges.isEmpty else { return 0 }
+        return Double(completedCount) / Double(viewModel.bingoChallenges.count)
     }
 
     var body: some View {
@@ -146,28 +65,14 @@ struct BingoView: View {
                             spacing: 12
                         ) {
 
-                            ForEach(items.indices, id: \.self) { index in
+                            ForEach(viewModel.bingoChallenges) { item in
 
                                 BingoCard(
-                                    item: items[index]
+                                    item: item
                                 ) {
 
                                     withAnimation {
-                                    
-                                    let wasCompleted = items[index].completed
-
-                                    items[index].completed.toggle()
-
-                                    if !wasCompleted &&
-                                        !items[index].rewardGranted {
-                                        
-                                        viewModel.completeBingoChallenge(
-                                            rewardValue: items[index].rewardValue,
-                                            description: items[index].task
-                                        )
-                                        
-                                        items[index].rewardGranted = true}
-                                        updateProgress()
+                                        viewModel.toggleBingoChallenge(id: item.id)
                                     }
                                 }
                             }

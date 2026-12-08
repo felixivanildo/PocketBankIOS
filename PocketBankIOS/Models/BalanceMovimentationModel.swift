@@ -36,6 +36,7 @@ struct BalanceMovimentationModel: Codable {
     var operationWhen: Date
     var operationAmount: Decimal
     var isEntrance: Bool = true
+    var relatedInvestmentID: UUID? = nil
 
     init(
         balanceOperationId: UUID = UUID(),
@@ -44,7 +45,8 @@ struct BalanceMovimentationModel: Codable {
         operationType: String? = nil,
         operationWhen: Date = .now,
         operationAmount: Decimal,
-        isEntrance: Bool = true
+        isEntrance: Bool = true,
+        relatedInvestmentID: UUID? = nil
     ) {
         self.balanceOperationId = balanceOperationId
         self.balanceIconName = balanceIconName
@@ -53,6 +55,7 @@ struct BalanceMovimentationModel: Codable {
         self.operationWhen = operationWhen
         self.operationAmount = operationAmount
         self.isEntrance = isEntrance
+        self.relatedInvestmentID = relatedInvestmentID
     }
 }
 

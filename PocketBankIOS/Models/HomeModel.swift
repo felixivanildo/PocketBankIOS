@@ -46,7 +46,7 @@ enum UserProfile: String, CaseIterable, Identifiable {
     }
 }
 
-struct HomeModel {
+struct HomeModel: Codable {
 
     var availableBalance: Decimal = 125.00
     var savingsBalance: Decimal = 45.00

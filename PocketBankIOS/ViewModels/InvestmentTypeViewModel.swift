@@ -14,7 +14,10 @@ final class InvestmentTypeViewModel {
         InvestmentTypeModel(
             investmentName: "CDB",
             investimentDescription: "Certificado de Depósito Bancário com rentabilidade pós ou pré-fixada.",
-            investmentAcronym: "CDB"
+            investmentAcronym: "CDB",
+            investmentIncome: "",
+            investmentTerm: "Definido na operacao",
+            investmentRisk: ""
         ),
         InvestmentTypeModel(
             investmentName: "Tesouro Direto",

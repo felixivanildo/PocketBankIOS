@@ -147,8 +147,18 @@ private var investimentosCard: some View {
             Text("Area de Investimentos")
                 .font(.system(size: 20, weight: .bold))
                 .frame(alignment: .leading)
-            
-            SelicView()
+            DisclosureGroup("Taxas diárias"){
+                SelicCardView()
+                CdiCardView()
+            }.tint(Constants.Colors.calmGreen)
+                .padding(14)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .font(.system(size: 13, weight: .bold))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
+                }
             InvestimentosCard()
         }
     }
@@ -226,6 +236,7 @@ private var investmentDetailsSheet: some View {
                         }
                     }
 
+                    dynamicRateCard
                     // Blocos de Informação
                     VStack(alignment: .leading, spacing: 16) {
                         InfoSection(
@@ -351,6 +362,8 @@ private var investmentDetailsSheet: some View {
     }
 }
     
+
+    
 // Subcomponente para evitar repetição dos blocos de texto
 private struct InfoSection: View {
     let title: String
@@ -452,6 +465,20 @@ private var investmentsSheet: some View {
     .padding(.top, 28)
     .padding(.bottom, 16)
 }
+    
+@ViewBuilder
+private var dynamicRateCard: some View {
+    switch (selectedInvestment.investmentAcronym ?? "").uppercased() {
+    case "CDB":
+        CdiCardView() // Card que chama a API do CDI
+    case "TD":
+        SelicCardView() // Card que chama a API da Meta Selic
+        
+    default:
+        EmptyView()
+    }
+}
+
     
 
 }

@@ -22,6 +22,14 @@ enum Constants {
         static let progress = Color("39A875")
         static let danger = Color("D65C5C")
         static let dangerLight = Color("FBE7E5")
+        static let strokeGreen = Color("E0EEEA")
+        static let balanceMovimentationGreen = Color("DBF5EC")
+        static let sheetButtonGreen = Color("E5F5F0")
+        static let inputGrey = Color("F3F8F6")
+        static let atentionYellowLight = Color("FFF4D1")
+        static let atentionYellow = Color("FFD85C")
+    
+
     }
     
     enum Layout {
@@ -29,6 +37,8 @@ enum Constants {
            static let cardMaxWidth: CGFloat = 394.87
            static let cardMaxHeight: CGFloat = 141.03
            static let cardCornerRadius: CGFloat = 22
+           static let cardDefaultPadding: CGFloat = 20
+           static let cardDefaultStrokeThickness: CGFloat = 1
        }
     
     enum Strings {
@@ -51,6 +61,10 @@ enum Constants {
     
     enum API {
         static let frankfurterBaseURL = "https://api.frankfurter.dev/v2"
+        static let investimentosTitulo: String = "Aprenda como o dinheiro cresce"
+        static let investimentosSubTitulo: String = "Conheça LCI, CDB e ETF."
+        static let investimentosSubTitulo2: String = "Ver opções e informações"
+        static let goalCardTitulo: String = "Minha meta:"
     }
     
 }

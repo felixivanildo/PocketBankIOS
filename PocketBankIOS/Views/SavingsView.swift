@@ -1,0 +1,497 @@
+//
+//  SavingView.swift
+//  Untitled Project
+//
+//  Created by Filho, Ivanildo Felix da Silva on 03/12/26.
+//
+
+
+import SwiftUI
+
+enum BottomSheetPage {
+    case invests
+    case details
+    static let `default`: BottomSheetPage  = BottomSheetPage.invests
+}
+
+struct SavingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    
+    // Instancia o ViewModel e observa suas alterações
+    let viewModel: SavingsViewModel
+    let balanceModel: BalanceMovimentationViewModel
+    let investmentModel: InvestmentTypeViewModel
+    
+    var onInvest: ((Double) -> Void)? = nil
+
+    @State private var amount: Double = 0.0
+    @FocusState private var isInputFocused: Bool
+    @State private var isSheetShown = false
+    @State private var selectedSheet: BottomSheetPage = BottomSheetPage.default
+    @State private var selectedInvestment: InvestmentTypeModel = .default
+
+    @Binding var selectedTab: AppTab
+    @Binding var selectedProfile: UserProfile
+    
+    var body: some View {
+        ZStack(alignment: .top) {
+            
+            Constants.Colors.backGroundGreen
+                .ignoresSafeArea()
+
+            // Preenche o topo, incluindo a Dynamic Island
+            Constants.Colors.calmGreen
+                .frame(height: 120)
+                .ignoresSafeArea(edges: .top)
+            
+            ScrollView(showsIndicators: false) {
+                VStack (spacing: 0){
+                
+                AppHeader(
+                    title: "Olá, \(selectedProfile.name)!",
+                    subtitle: selectedProfile.subtitle,
+                    icon: "sun.max.fill",
+                    selectedProfile: $selectedProfile
+                )
+                
+                VStack (spacing: 16){
+                    
+                 balanceCard
+                 goalCardFunc(){
+                     selectedTab = .bingo
+                 }
+                    
+                investimentosCardFunc {
+                    isSheetShown = !isSheetShown
+                }
+                    
+                 balanceMovment
+                   
+                }.padding(.horizontal, 20)
+                    .padding(.top, -16)
+                    .padding(.bottom, 24)
+                
+              }
+            }
+                
+        }.sheet(isPresented: $isSheetShown) {
+            
+            if(selectedSheet == BottomSheetPage.invests){
+                ScrollView{
+                    investmentsSheet
+                }
+            } else {
+                ScrollView{
+                    investmentDetailsSheet
+                }
+            }
+        }
+
+    }
+    
+    
+
+private var balanceCard: some View {
+        BalanceCard(
+            title: selectedProfile == .child
+                ? "SALDO DISPONÍVEL"
+                : "SALDO DISPONÍVEL DO LUCAS",
+            balance:
+                viewModel.formattedAmount(viewModel.model.balance)
+            ,
+            savings: viewModel.formattedAmount(viewModel.model.savedAmount)
+        )
+    }
+    
+    
+private func goalCardFunc(
+        onTap: @escaping () -> Void
+    ) -> some View {
+
+    Button(action: onTap) {
+        goalCard
+    }
+    .buttonStyle(.plain)
+}
+
+
+private var goalCard: some View {
+    VStack(alignment: .leading, spacing: 12){
+        GoalCard(
+            goalName: viewModel.model.goalName,
+            balance: viewModel.formattedAmount(viewModel.model.savedAmount),
+            savings:  viewModel.formattedAmount(viewModel.model.savings),
+            moneyGoal:  viewModel.formattedAmount(viewModel.model.moneyGoal),
+            progress: viewModel.calculateProgress(viewModel.model.moneyGoal, viewModel.model.balance)
+        )
+    }
+}
+
+private func investimentosCardFunc(
+        onTap: @escaping () -> Void
+    ) -> some View {
+        Button(action: onTap){
+            investimentosCard
+        }
+        .buttonStyle(.plain)
+}
+    
+    private func loadInvestInfo(_ invest: InvestmentTypeModel) {
+        selectedInvestment = invest
+        selectedSheet = BottomSheetPage.details
+    }
+    
+
+private var investimentosCard: some View {
+        VStack(alignment: .leading, spacing: 12){
+            Text("Area de Investimentos")
+                .font(.system(size: 20, weight: .bold))
+                .frame(alignment: .leading)
+            DisclosureGroup("Taxas diárias"){
+                SelicCardView()
+                CdiCardView()
+            }.tint(Constants.Colors.calmGreen)
+                .padding(14)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .font(.system(size: 13, weight: .bold))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
+                }
+            InvestimentosCard()
+        }
+    }
+    
+private var balanceMovment: some View {
+    ScrollView{
+        LazyVStack(alignment: .leading){
+            Text("Extrato Recente")
+                .font(.system(size: 20, weight: .semibold))
+            ForEach(balanceModel.model, id: \.balanceOperationId){
+                item in
+                BalanceMoviment(
+                    balanceIconName: balanceModel.extractIconRawValue(item.balanceIconName).rawValue,
+                    operationDescription: item.operationDescription,
+                    operationTipe: item.operationType,
+                    operationWhen: formatOperationDate(item.operationWhen ?? ""),
+                    operationAmount: currency(item.operationAmount)
+                )
+            }
+        }
+    }
+}
+    
+private var investmentDetailsSheet: some View {
+    VStack{
+        VStack(alignment: .leading, spacing: 20) {
+                    // Cabeçalho: Título, Subtítulo e Botão Fechar (X)
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Conheça o \(selectedInvestment.investmentAcronym ?? "Investimento")")
+                                .font(.system(size: 22, weight: .bold))
+                                .foregroundStyle(.primary)
+
+                            Text("Um jeito de aprender sobre renda fixa")
+                                .font(.system(size: 14, weight: .regular))
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            isSheetShown = false
+                            selectedSheet = BottomSheetPage.default
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 32, height: 32)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.top, 8)
+
+                    // Seção "Como funciona?" com Badge da Sigla (CDB)
+                    HStack(alignment: .top, spacing: 14) {
+                        Text(selectedInvestment.investmentAcronym ?? "")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Constants.Colors.calmGreen)
+                            .frame(width: 48, height: 48)
+                            .background(
+                                Constants.Colors.balanceMovimentationGreen,
+                                in: RoundedRectangle(cornerRadius: 14)
+                            )
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Como funciona?")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(.primary)
+
+                            Text(selectedInvestment.investimentDescription ?? "É como emprestar ao banco e receber juros pelo tempo combinado.")
+                                .font(.system(size: 14, weight: .regular))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    dynamicRateCard
+                    // Blocos de Informação
+                    VStack(alignment: .leading, spacing: 16) {
+                        InfoSection(
+                            title: "Rendimento",
+                            description: "Pode variar conforme as condições."
+                        )
+
+                        InfoSection(
+                            title: "Prazo",
+                            description: "Definido na simulação escolhida."
+                        )
+
+                        InfoSection(
+                            title: "Liquidez",
+                            description: "Resgate depende das regras do produto."
+                        )
+
+                        InfoSection(
+                            title: "Riscos",
+                            description: "Não existe investimento sem risco."
+                        )
+                    }
+
+                    Spacer(minLength: 8)
+
+                    // --- NOVO: Componente Simples de Valor para Investir ---
+                       VStack(alignment: .leading, spacing: 10) {
+                           Text("Simular valor")
+                               .font(.system(size: 14, weight: .bold))
+                               .foregroundStyle(.primary)
+
+                           HStack(spacing: 8) {
+                               HStack(spacing: 4) {
+                                   Text("R$")
+                                       .font(.system(size: 16, weight: .bold))
+                                       .foregroundStyle(Constants.Colors.calmGreen)
+
+                                   TextField("0,00", value: $amount, format: .number.precision(.fractionLength(2)))
+                                       .font(.system(size: 18, weight: .bold))
+                                       .keyboardType(.decimalPad)
+                                       .focused($isInputFocused)
+                                       .environment(\.locale, Locale(identifier: "pt_BR"))
+                               }
+                               .padding(.horizontal, 12)
+                               .frame(height: 44)
+                               .background(Constants.Colors.inputGrey)
+                               .clipShape(RoundedRectangle(cornerRadius: 12))
+                               .overlay {
+                                   RoundedRectangle(cornerRadius: 12)
+                                       .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
+                               }
+
+                               // Atalhos rápidos compactos
+                               ForEach([5.0, 10.0, 20.0], id: \.self) { quickValue in
+                                   Button {
+                                       amount += quickValue
+                                   } label: {
+                                       Text("+\(Int(quickValue))")
+                                           .font(.system(size: 13, weight: .bold))
+                                           .foregroundStyle(Constants.Colors.calmGreen)
+                                           .frame(width: 44, height: 44)
+                                           .background(
+                                               Constants.Colors.balanceMovimentationGreen,
+                                               in: RoundedRectangle(cornerRadius: 12)
+                                           )
+                                   }
+                                   .buttonStyle(.plain)
+                               }
+                           }
+                       }
+
+                       Spacer(minLength: 4)
+
+                       // Banner Educativo
+                       Text("EXEMPLO EDUCATIVO • SEM DINHEIRO REAL")
+                           .font(.system(size: 11, weight: .bold))
+                           .frame(maxWidth: .infinity)
+                           .padding(.vertical, 10)
+                           .background(Constants.Colors.atentionYellowLight)
+
+                       // Botão Principal (adapta o texto se houver valor digitado)
+                       Button {
+                           isInputFocused = false
+                           if amount > 0 {
+                               onInvest?(amount)
+                           }
+                           dismiss()
+                       } label: {
+                           Text(amount > 0 ? "Investir R$ \(amount, specifier: "%.2f")" : "Investir")
+                               .font(.system(size: 16, weight: .bold))
+                               .foregroundStyle(.black.opacity(0.85))
+                               .frame(maxWidth: .infinity)
+                               .frame(height: 50)
+                               .background(
+                                Constants.Colors.calmGreenLight,
+                                   in: RoundedRectangle(cornerRadius: 14)
+                               )
+                       }
+                       .buttonStyle(.plain)
+                    Button {
+                        isSheetShown = false
+                        selectedSheet = BottomSheetPage.default
+                    } label: {
+                        Text("Sair")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(.black.opacity(0.85))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(
+                                Constants.Colors.atentionYellow,
+                                in: RoundedRectangle(cornerRadius: 14)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
+                // Configurações nativas do Bottom Sheet (alça superior e altura)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(28)
+    }
+}
+    
+
+    
+// Subcomponente para evitar repetição dos blocos de texto
+private struct InfoSection: View {
+    let title: String
+    let description: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.primary)
+
+            Text(description)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+    
+private var investmentsSheet: some View {
+    VStack(alignment: .leading, spacing: 20) {
+        // Cabeçalho
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Onde Guardar?")
+                .font(.headline)
+            
+            Text("Escolha uma opção para conhecer.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        
+        // Card de Opção (LIC, LCA, CDB)
+        ForEach(investmentModel.model, id: \.investmentTypeId){ item in
+            Button {loadInvestInfo(item)}
+            label: {
+                HStack(spacing: 12) {
+                    Text(item.investmentAcronym ??  "")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Constants.Colors.calmGreen)
+                        .frame(width: 46, height: 46)
+                        .background(
+                            Constants.Colors.balanceMovimentationGreen,
+                            in: RoundedRectangle(cornerRadius: 14)
+                        )
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.investmentName ?? "")
+                            .font(.system(size: 17, weight: .bold))
+                        
+                        Text(item.investimentDescription ?? "")
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Constants.Colors.textGreenTitle)
+                    }
+                    
+                    Spacer()
+                    
+                    Image(systemName: "info")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Constants.Colors.calmGreen)
+                        .frame(width: 29, height: 29)
+                        .background(
+                            Constants.Colors.balanceMovimentationGreen,
+                            in: Circle()
+                        )
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: 88, alignment: .leading)
+                .overlay{
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(Constants.Colors.strokeGreen, lineWidth:  Constants.Layout.cardDefaultStrokeThickness
+                        )
+                }
+            }.buttonStyle(.plain)
+
+        
+        }
+         
+        
+        Text("Toque no i para entender prazo, riscos e liquidez.")
+            .font(.system(size: 12, weight: .light))
+            .foregroundStyle(Constants.Colors.textGreenTitle)
+
+        
+        // Botão Inferior
+        Button("Voltar ao cofrinho") {
+            isSheetShown = false
+            selectedSheet = BottomSheetPage.default
+        }
+        .font(.system(size: 15, weight: .semibold))
+        .frame(maxWidth: .infinity)
+        .padding()
+        .background(Constants.Colors.sheetButtonGreen, in: RoundedRectangle(cornerRadius: 14))
+        .foregroundStyle(Constants.Colors.calmGreen)
+    }
+    .presentationDetents([.large])
+    .presentationDragIndicator(.visible)
+    .padding(.horizontal, 20)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .padding(.top, 28)
+    .padding(.bottom, 16)
+}
+    
+@ViewBuilder
+private var dynamicRateCard: some View {
+    switch (selectedInvestment.investmentAcronym ?? "").uppercased() {
+    case "CDB":
+        CdiCardView() // Card que chama a API do CDI
+    case "TD":
+        SelicCardView() // Card que chama a API da Meta Selic
+        
+    default:
+        EmptyView()
+    }
+}
+
+    
+
+}
+
+
+
+#Preview {
+    NavigationStack {
+        SavingsView(
+            viewModel: SavingsViewModel(),
+            balanceModel: BalanceMovimentationViewModel(),
+            investmentModel: InvestmentTypeViewModel(),
+            selectedTab: .constant(.savings),
+            selectedProfile: .constant(.child)
+        )
+    }}

@@ -46,3 +46,17 @@ func formatToBrazilianDate(_ dateString: String) -> String {
     
     return outputFormatter.string(from: date)
 }
+
+var formattedMeetingDate: String {
+    var selicRate: SelicRateModel? = nil
+
+    guard let isoString = selicRate?.dataReuniaoCopom else { return "" }
+    
+    let isoFormatter = ISO8601DateFormatter()
+    guard let date = isoFormatter.date(from: isoString) else { return isoString }
+    
+    let displayFormatter = DateFormatter()
+    displayFormatter.locale = Locale(identifier: "pt_BR")
+    displayFormatter.dateFormat = "dd/MM/yyyy"
+    return displayFormatter.string(from: date)
+}

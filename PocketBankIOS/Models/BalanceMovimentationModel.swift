@@ -28,14 +28,32 @@ enum OperationType: String {
 
 }
 
-struct BalanceMovimentationModel {
-    let balanceOperationId = UUID()
+struct BalanceMovimentationModel: Codable {
+    let balanceOperationId: UUID
     var balanceIconName: String? = nil
     var operationDescription: String? = nil
     var operationType: String? = nil
-    var operationWhen: String? = nil
+    var operationWhen: Date
     var operationAmount: Decimal
     var isEntrance: Bool = true
+
+    init(
+        balanceOperationId: UUID = UUID(),
+        balanceIconName: String? = nil,
+        operationDescription: String? = nil,
+        operationType: String? = nil,
+        operationWhen: Date = .now,
+        operationAmount: Decimal,
+        isEntrance: Bool = true
+    ) {
+        self.balanceOperationId = balanceOperationId
+        self.balanceIconName = balanceIconName
+        self.operationDescription = operationDescription
+        self.operationType = operationType
+        self.operationWhen = operationWhen
+        self.operationAmount = operationAmount
+        self.isEntrance = isEntrance
+    }
 }
 
 

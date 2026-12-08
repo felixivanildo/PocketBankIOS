@@ -11,7 +11,20 @@ import Observation
 @Observable
 final class HomeViewModel {
 
-    private(set) var home = HomeModel()
+    private static let balanceStorageKey = "pocketbank.balanceStorage"
+
+    private(set) var home: HomeModel
+    private(set) var balanceMovements: [BalanceMovimentationModel]
+
+    init() {
+        let savedState = Self.loadBalanceState()
+        var initialHome = HomeModel()
+        if let savedState {
+            initialHome.availableBalance = savedState.availableBalance
+        }
+        home = initialHome
+        balanceMovements = savedState?.movements ?? []
+    }
 
     private(set) var rewards: [RewardModel] = [
 
@@ -189,6 +202,11 @@ final class HomeViewModel {
         missions[index].approvedAt = .now
 
         home.availableBalance += missions[index].reward
+        registerMovement(
+            description: "Missão aprovada: \(missions[index].title)",
+            operationType: .entrance,
+            amount: missions[index].reward
+        )
     }
     
     func rejectMission(
@@ -248,22 +266,34 @@ final class HomeViewModel {
             return
         }
 
-        home.availableBalance -= rewards[index].price
+        let redeemedReward = rewards[index]
+        home.availableBalance -= redeemedReward.price
 
         rewards[index].received = true
+        registerMovement(
+            description: "Prêmio resgatado: \(redeemedReward.name)",
+            operationType: .exit,
+            amount: redeemedReward.price
+        )
     }
     
     // MARK: - Bingo
 
     func completeBingoChallenge(
-        rewardValue: Decimal?
+        rewardValue: Decimal?,
+        description: String
     ) {
 
-        guard let rewardValue else {
+        guard let rewardValue, rewardValue > 0 else {
             return
         }
 
         home.availableBalance += rewardValue
+        registerMovement(
+            description: "Desafio concluído: \(description)",
+            operationType: .entrance,
+            amount: rewardValue
+        )
     }
     
 
@@ -274,4 +304,57 @@ final class HomeViewModel {
         home.completedChallenges = completed
     }
 
+    private func registerMovement(
+        description: String,
+        operationType: OperationType,
+        amount: Decimal
+    ) {
+        guard amount > 0 else { return }
+
+        let isEntrance = operationType == .entrance
+        balanceMovements.insert(
+            BalanceMovimentationModel(
+                balanceIconName: isEntrance ? "entrance" : "exit",
+                operationDescription: description,
+                operationType: isEntrance ? "Crédito" : "Débito",
+                operationAmount: amount,
+                isEntrance: isEntrance
+            ),
+            at: 0
+        )
+        saveBalanceState()
+    }
+
+    private func saveBalanceState() {
+        let state = PersistedBalanceState(
+            availableBalance: home.availableBalance,
+            movements: balanceMovements
+        )
+
+        do {
+            let data = try JSONEncoder().encode(state)
+            UserDefaults.standard.set(data, forKey: Self.balanceStorageKey)
+        } catch {
+            NSLog("Falha ao salvar saldo e movimentações: %@", String(describing: error))
+        }
+    }
+
+    private static func loadBalanceState() -> PersistedBalanceState? {
+        guard let data = UserDefaults.standard.data(forKey: balanceStorageKey) else {
+            return nil
+        }
+
+        do {
+            return try JSONDecoder().decode(PersistedBalanceState.self, from: data)
+        } catch {
+            NSLog("Falha ao carregar saldo e movimentações: %@", String(describing: error))
+            return nil
+        }
+    }
+
+}
+
+private struct PersistedBalanceState: Codable {
+    let availableBalance: Decimal
+    let movements: [BalanceMovimentationModel]
 }

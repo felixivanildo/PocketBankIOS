@@ -18,7 +18,6 @@ struct SavingsView: View {
     @Environment(\.dismiss) private var dismiss
     
     let homeViewModel: HomeViewModel
-    let balanceModel: BalanceMovimentationViewModel
     let investmentModel: InvestmentTypeViewModel
     
     var onInvest: ((Double) -> Void)? = nil
@@ -176,15 +175,22 @@ private var balanceMovment: some View {
         LazyVStack(alignment: .leading){
             Text("Extrato Recente")
                 .font(.system(size: 20, weight: .semibold))
-            ForEach(balanceModel.model, id: \.balanceOperationId){
-                item in
-                BalanceMoviment(
-                    balanceIconName: balanceModel.extractIconRawValue(item.balanceIconName).rawValue,
-                    operationDescription: item.operationDescription,
-                    operationTipe: item.operationType,
-                    operationWhen: formatOperationDate(item.operationWhen ?? ""),
-                    operationAmount: currency(item.operationAmount)
-                )
+
+            if homeViewModel.balanceMovements.isEmpty {
+                Text("Nenhuma movimentação registrada")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 12)
+            } else {
+                ForEach(homeViewModel.balanceMovements, id: \.balanceOperationId) { item in
+                    BalanceMoviment(
+                        balanceIconName: OperationType(from: item.balanceIconName ?? "")?.rawValue ?? OperationType.questionMark.rawValue,
+                        operationDescription: item.operationDescription,
+                        operationTipe: item.operationType,
+                        operationWhen: formatOperationDate(item.operationWhen),
+                        operationAmount: currency(item.operationAmount)
+                    )
+                }
             }
         }
     }
@@ -497,7 +503,6 @@ private var dynamicRateCard: some View {
     NavigationStack {
         SavingsView(
             homeViewModel: HomeViewModel(),
-            balanceModel: BalanceMovimentationViewModel(),
             investmentModel: InvestmentTypeViewModel(),
             selectedTab: .constant(.savings),
             selectedProfile: .constant(.child)

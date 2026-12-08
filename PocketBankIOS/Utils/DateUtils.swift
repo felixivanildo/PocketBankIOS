@@ -7,15 +7,7 @@
 
 import Foundation
 
-func formatOperationDate(_ dateString: String) -> String {
-    let inputFormatter = DateFormatter()
-    inputFormatter.dateFormat = "yyyy-MM-dd"
-    inputFormatter.locale = Locale(identifier: "pt_BR")
-    
-    guard let date = inputFormatter.date(from: dateString) else {
-        return dateString // Retorna a própria string caso o formato seja inválido
-    }
-    
+func formatOperationDate(_ date: Date) -> String {
     let calendar = Calendar.current
     
     if calendar.isDateInToday(date) {

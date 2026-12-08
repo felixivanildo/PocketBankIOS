@@ -162,7 +162,8 @@ struct BingoView: View {
                                         !items[index].rewardGranted {
                                         
                                         viewModel.completeBingoChallenge(
-                                            rewardValue: items[index].rewardValue
+                                            rewardValue: items[index].rewardValue,
+                                            description: items[index].task
                                         )
                                         
                                         items[index].rewardGranted = true}

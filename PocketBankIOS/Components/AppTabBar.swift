@@ -52,30 +52,32 @@ struct AppTabBar: View {
                 }
             }
 
-            Tab(
-                "Bingo",
-                systemImage: "square.grid.3x3",
-                value: AppTab.bingo
-            ) {
-
-                NavigationStack {
-
-                    BingoView(
-                        viewModel: viewModel
-                    )
-                    .toolbarVisibility(
-                        .hidden,
-                        for: .navigationBar
-                    )
+            if selectedProfile == .child {
+                Tab(
+                    "Bingo",
+                    systemImage: "square.grid.3x3",
+                    value: AppTab.bingo
+                ) {
+                    
+                    NavigationStack {
+                        
+                        BingoView(
+                            viewModel: viewModel
+                        )
+                        .toolbarVisibility(
+                            .hidden,
+                            for: .navigationBar
+                        )
+                    }
                 }
             }
-
+                
             Tab(
                 "Cofrinho",
                 systemImage: "banknote",
                 value: AppTab.savings
             ) {
-
+                
                 SavingsView(
                     viewModel: savingsViewModel,
                     balanceModel: balanceViewModel,
@@ -84,6 +86,7 @@ struct AppTabBar: View {
                     selectedProfile: $selectedProfile
                 )
             }
+            
         }
         .tint(Constants.Colors.calmGreen)
         .tabBarMinimizeBehavior(.never)

@@ -93,13 +93,10 @@ struct SavingsView: View {
 
 private var balanceCard: some View {
         BalanceCard(
-            title: selectedProfile == .child
-                ? "SALDO DISPONÍVEL"
-                : "SALDO DISPONÍVEL DO LUCAS",
+            title: "NO COFRINHO",
             balance:
-                viewModel.formattedAmount(viewModel.model.balance)
-            ,
-            savings: viewModel.formattedAmount(viewModel.model.savedAmount)
+                viewModel.formattedAmount(viewModel.model.savedAmount)
+           
         )
     }
     

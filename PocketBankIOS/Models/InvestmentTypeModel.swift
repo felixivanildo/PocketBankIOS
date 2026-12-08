@@ -15,7 +15,11 @@ struct InvestmentTypeModel: Identifiable {
     var investmentName: String? = nil
     var investimentDescription: String? = nil
     var investmentAcronym: String? = nil
-    
+    var investmentIncome: String? = nil
+    var investmentTerm: String? = nil
+    var investmentLiquidity: String? = nil
+    var investmentRisk: String? = nil
+ 
     static let `default` = InvestmentTypeModel(
         investmentName: "",
         investimentDescription: "",

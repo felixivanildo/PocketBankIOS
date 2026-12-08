@@ -73,3 +73,48 @@ final class SelicService: SelicServiceProtocol {
         }
     }
 }
+
+protocol CdiServiceProtocol {
+    func fetchLatestCdi() async throws -> BacenRateModel
+}
+
+final class CdiService: CdiServiceProtocol {
+    
+    // Série 4389 = Taxa de juros - CDI anualizada base 252 (% a.a.)
+    private let endpoint = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados/ultimos/1?formato=json"
+    private let session: URLSession
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    func fetchLatestCdi() async throws -> BacenRateModel {
+        guard let url = URL(string: endpoint) else {
+            throw URLError(.badURL)
+        }
+
+        let (data, response) = try await session.data(from: url)
+
+        guard let httpResponse = response as? HTTPURLResponse,
+              (200...299).contains(httpResponse.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+
+        let decodedList = try JSONDecoder().decode([BacenRateModel].self, from: data)
+        
+        guard let latestCdi = decodedList.first,
+              let valorDiario = Double(latestCdi.valor.replacingOccurrences(of: ",", with: ".")) else {
+            throw URLError(.cannotParseResponse)
+        }
+
+        let taxaDiariaDecimal = valorDiario / 100.0
+        let taxaAnual = (pow(1.0 + taxaDiariaDecimal, 252.0) - 1.0) * 100.0
+
+        // Retorna o objeto CdiRateModel (e não apenas a String)
+        return BacenRateModel(
+            data: latestCdi.data,
+            valor: String(format: "%.2f", taxaAnual)
+        )
+    }
+
+}

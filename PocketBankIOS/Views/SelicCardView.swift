@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct SelicView: View {
+struct SelicCardView: View {
     @State private var viewModel = SelicViewModel()
 
     var body: some View {
@@ -66,5 +66,5 @@ struct SelicView: View {
 }
 
 #Preview {
-    SelicView()
+    SelicCardView()
 }

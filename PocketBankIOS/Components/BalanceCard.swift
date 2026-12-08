@@ -15,6 +15,11 @@ struct BalanceCard: View {
 
     var savings: String? = nil
     var showIcon = true
+    
+    var conversionBalance: Decimal? = nil
+
+    @State
+    private var isExpanded = false
 
     var body: some View {
 
@@ -55,6 +60,8 @@ struct BalanceCard: View {
                     .font(.subheadline)
                     .foregroundStyle(Constants.Colors.textGreenTitle)
             }
+            
+            conversionSection
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -63,22 +70,57 @@ struct BalanceCard: View {
             in: RoundedRectangle(cornerRadius: 22)
         )
     }
-}
+    
+    @ViewBuilder
+    private var conversionSection: some View {
 
-#Preview {
+        if let conversionBalance {
 
-    VStack(spacing: 20) {
+            Divider()
+                .overlay(.white.opacity(0.3))
 
-        BalanceCard(
-            balance: "R$ 125,00",
-            savings: "R$ 45,00"
-        )
+            Button {
 
-        BalanceCard(
-            balance: "R$ 125,00",
-            showIcon: false
-        )
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    isExpanded.toggle()
+                }
+
+            } label: {
+
+                HStack(spacing: 10) {
+
+                    Image(systemName: "globe")
+                        .foregroundStyle(
+                            Constants.Colors.backGroundYellow
+                        )
+
+                    Text(Constants.Strings.conversaoTitulo)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Constants.Colors.textGreenTitle)
+
+                    Spacer()
+
+                    Image(
+                        systemName: isExpanded
+                            ? "chevron.up"
+                            : "chevron.down"
+                    )
+                    .foregroundStyle(Constants.Colors.textGreenTitle)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded {
+
+                CurrencyConversionCard(
+                    balance: conversionBalance
+                )
+                .transition(
+                    .opacity.combined(with: .move(edge: .top))
+                )
+            }
+        }
     }
-    .padding()
-    .background(Constants.Colors.backGroundGreen)
 }

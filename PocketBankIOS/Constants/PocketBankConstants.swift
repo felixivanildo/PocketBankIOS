@@ -42,6 +42,15 @@ enum Constants {
         static let missoesPaiSubtitulo: String = "Gerencie as missões do Lucas"
         static let novaMissaoTitulo: String =  "Nova Missão"
         static let novaMissaoSubtitulo: String = "Crie um desafio para seu filho"
+        static let conversaoTitulo = "Meu dinheiro pelo mundo"
+        static let conversaoSubTitulo = "Seu saldo em outras moedas"
+        static let conversaoOutraMoeda = "Consultar outra moeda"
+        static let conversaoSaldo = "Saldo convertido"
+        static let conversaoErro = "Não foi possível consultar as cotações."
+    }
+    
+    enum API {
+        static let frankfurterBaseURL = "https://api.frankfurter.dev/v2"
     }
     
 }

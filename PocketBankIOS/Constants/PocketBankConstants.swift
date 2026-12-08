@@ -57,14 +57,14 @@ enum Constants {
         static let conversaoOutraMoeda = "Consultar outra moeda"
         static let conversaoSaldo = "Saldo convertido"
         static let conversaoErro = "Não foi possível consultar as cotações."
-    }
-    
-    enum API {
-        static let frankfurterBaseURL = "https://api.frankfurter.dev/v2"
         static let investimentosTitulo: String = "Aprenda como o dinheiro cresce"
         static let investimentosSubTitulo: String = "Conheça LCI, CDB e ETF."
         static let investimentosSubTitulo2: String = "Ver opções e informações"
         static let goalCardTitulo: String = "Minha meta:"
+    }
+    
+    enum API {
+        static let frankfurterBaseURL = "https://api.frankfurter.dev/v2"
     }
     
 }

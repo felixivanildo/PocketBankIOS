@@ -10,6 +10,7 @@ struct BingoView: View {
             id: 1,
             task: "Varrer a casa",
             reward: "R$ 2,00",
+            rewardValue: 2,
             completed: false
         ),
 
@@ -17,6 +18,7 @@ struct BingoView: View {
             id: 2,
             task: "Arrumar a cama",
             reward: "R$ 3,00",
+            rewardValue: 3,
             completed: false
         ),
 
@@ -24,6 +26,7 @@ struct BingoView: View {
             id: 3,
             task: "Guardar brinquedos",
             reward: "15 min de videogame",
+            rewardValue: nil,
             completed: false
         ),
 
@@ -31,6 +34,7 @@ struct BingoView: View {
             id: 4,
             task: "Lavar a louça",
             reward: "R$ 5,00",
+            rewardValue: 5,
             completed: false
         ),
 
@@ -38,6 +42,7 @@ struct BingoView: View {
             id: 5,
             task: "Ajudar na cozinha",
             reward: "Sorvete especial",
+            rewardValue: nil,
             completed: false
         ),
 
@@ -45,6 +50,7 @@ struct BingoView: View {
             id: 6,
             task: "Regar as plantas",
             reward: "R$ 2,00",
+            rewardValue: 2,
             completed: false
         ),
 
@@ -52,6 +58,7 @@ struct BingoView: View {
             id: 7,
             task: "Dar comida ao pet",
             reward: "Escolher o filme",
+            rewardValue: nil,
             completed: false
         ),
 
@@ -59,6 +66,7 @@ struct BingoView: View {
             id: 8,
             task: "Organizar mochila",
             reward: "R$ 3,00",
+            rewardValue: 3,
             completed: false
         ),
 
@@ -66,6 +74,7 @@ struct BingoView: View {
             id: 9,
             task: "Separar roupas",
             reward: "Passeio no parque",
+            rewardValue: nil,
             completed: false
         )
     ]
@@ -80,6 +89,13 @@ struct BingoView: View {
     private var completedCount: Int {
 
         items.filter { $0.completed }.count
+    }
+    
+    private func updateProgress() {
+
+        viewModel.updateBingoProgress(
+            completed: completedCount
+        )
     }
 
     private var progress: Double {
@@ -137,8 +153,20 @@ struct BingoView: View {
                                 ) {
 
                                     withAnimation {
+                                    
+                                    let wasCompleted = items[index].completed
 
-                                        items[index].completed.toggle()
+                                    items[index].completed.toggle()
+
+                                    if !wasCompleted &&
+                                        !items[index].rewardGranted {
+                                        
+                                        viewModel.completeBingoChallenge(
+                                            rewardValue: items[index].rewardValue
+                                        )
+                                        
+                                        items[index].rewardGranted = true}
+                                        updateProgress()
                                     }
                                 }
                             }

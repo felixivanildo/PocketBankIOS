@@ -28,6 +28,13 @@ struct MissionsView: View {
             return viewModel.completedMissions
         }
     }
+    private var suggestionMissions: [MissionModel] {
+
+        viewModel.missions.filter {
+
+            $0.status == .suggestionPending
+        }
+    }
 
     var body: some View {
 
@@ -53,6 +60,18 @@ struct MissionsView: View {
 
                             approvalIndicator
                         }
+                        
+                        if selectedFilter == .pending &&
+                                !suggestionMissions.isEmpty {
+
+                                Text("Sugestões do Lucas")
+                                    .font(.system(size: 20, weight: .semibold))
+
+                                ForEach(suggestionMissions) { mission in
+
+                                    suggestionCard(mission)
+                                }
+                            }
 
                         if filteredMissions.isEmpty {
 
@@ -202,6 +221,15 @@ private extension MissionsView {
             Text(mission.description)
                 .font(.subheadline)
                 .foregroundStyle(Constants.Colors.textGreenTitle)
+            
+            Text(
+                "Recompensa sugerida: \(viewModel.currency(mission.reward))"
+            )
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(
+                Constants.Colors.progress
+            )
+
 
             if let message = mission.submissionMessage {
 
@@ -245,6 +273,15 @@ private extension MissionsView {
                 icon: "clock",
                 color: Constants.Colors.backGroundYellowDark,
                 background: Constants.Colors.backGroundYellowLight
+            )
+            
+        case .suggestionPending:
+
+            statusLabel(
+                "Sugestão enviada",
+                icon: "lightbulb.fill",
+                color: Constants.Colors.calmGreen,
+                background: Constants.Colors.calmGreenLight
             )
 
         case .approved:
@@ -469,6 +506,120 @@ private extension MissionsView {
         .padding(16)
         .background(Constants.Colors.calmGreenLight)
         .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+}
+// MARK: - Sugestões do filho
+
+private extension MissionsView {
+
+    func suggestionCard(
+        _ mission: MissionModel
+    ) -> some View {
+
+        VStack(
+            alignment: .leading,
+            spacing: 16
+        ) {
+
+            HStack {
+
+                Image(systemName: "lightbulb.fill")
+                    .foregroundStyle(
+                        Constants.Colors.backGroundYellowDark
+                    )
+
+                Text("Sugestão enviada pelo Lucas")
+                    .font(.subheadline.weight(.semibold))
+
+                Spacer()
+            }
+
+            Text(mission.title)
+                .font(.headline)
+
+            Text(mission.description)
+                .font(.subheadline)
+                .foregroundStyle(
+                    Constants.Colors.textGreenTitle
+                )
+            Text(
+                "Recompensa sugerida: \(viewModel.currency(mission.reward))"
+            )
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(
+                Constants.Colors.progress
+            )
+
+            HStack(spacing: 12) {
+
+                Button {
+
+                    withAnimation {
+
+                        viewModel.rejectSuggestion(
+                            mission
+                        )
+                    }
+
+                } label: {
+
+                    Text("Rejeitar")
+
+                        .font(.subheadline.weight(.semibold))
+
+                        .foregroundStyle(
+                            Constants.Colors.danger
+                        )
+
+                        .frame(maxWidth: .infinity)
+
+                        .padding(.vertical, 14)
+
+                        .background(
+                            Constants.Colors.dangerLight
+                        )
+
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+
+                    withAnimation {
+
+                        viewModel.approveSuggestion(
+                            mission
+                        )
+                    }
+
+                } label: {
+
+                    Text("Transformar em missão")
+
+                        .font(.subheadline.weight(.semibold))
+
+                        .foregroundStyle(.white)
+
+                        .frame(maxWidth: .infinity)
+
+                        .padding(.vertical, 14)
+
+                        .background(
+                            Constants.Colors.progress
+                        )
+
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(20)
+        .background(.white)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: Constants.Layout.cardCornerRadius
+            )
+        )
     }
 }
 

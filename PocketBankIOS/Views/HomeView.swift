@@ -58,11 +58,21 @@ struct HomeView: View {
                 }
             }
         }
-        .navigationDestination(isPresented: $showMissions) {
+        .navigationDestination(
+            isPresented: $showMissions
+        ) {
 
             if selectedProfile == .parent {
 
-                MissionsView(viewModel: viewModel)
+                MissionsView(
+                    viewModel: viewModel
+                )
+
+            } else {
+
+                ChildMissionsView(
+                    viewModel: viewModel
+                )
             }
         }
     }
@@ -103,9 +113,9 @@ struct HomeView: View {
                         ? "Gerenciar missões"
                         : "Ver missões",
                     onTap: {
-                        if selectedProfile == .parent {
+            
                             showMissions = true
-                        }
+                        
                     }
                 )
 

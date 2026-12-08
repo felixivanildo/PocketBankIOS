@@ -15,5 +15,10 @@ struct BingoItem: Identifiable {
 
     let reward: String
 
+    let rewardValue: Decimal?
+
     var completed: Bool
+
+    var rewardGranted: Bool = false
 }
+

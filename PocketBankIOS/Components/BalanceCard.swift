@@ -21,54 +21,89 @@ struct BalanceCard: View {
     @State
     private var isExpanded = false
 
+    @State
+    private var hasShownAnimal = false
+
+    @State
+    private var isCardBent = false
+
     var body: some View {
 
-        VStack(alignment: .leading, spacing: 16) {
+        ZStack(alignment: .topTrailing) {
 
-            HStack(alignment: .top) {
+            Image(systemName: "hare.fill")
+                .font(.system(size: 48, weight: .medium))
+                .foregroundStyle(Constants.Colors.backGroundYellowDark)
+                .rotationEffect(.degrees(hasShownAnimal ? 0 : -18))
+                .offset(x: -20, y: hasShownAnimal ? -26 : 12)
+                .opacity(hasShownAnimal ? 1 : 0)
+                .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 16) {
 
-                    Text(title)
-                        .font(.caption)
+                HStack(alignment: .top) {
+
+                    VStack(alignment: .leading, spacing: 6) {
+
+                        Text(title)
+                            .font(.caption)
+                            .foregroundStyle(Constants.Colors.textGreenTitle)
+
+                        Text(balance)
+                            .font(.system(size: 34, weight: .bold))
+                            .contentTransition(.numericText())
+                            .foregroundStyle(Constants.Colors.textGreenDark)
+                    }
+
+                    Spacer()
+
+                    if showIcon {
+
+                        Image(systemName: "dollarsign")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(Constants.Colors.backGroundYellowDark)
+                            .frame(width: 46, height: 46)
+                            .background(
+                                Constants.Colors.backGroundYellowLight,
+                                in: RoundedRectangle(cornerRadius: 14)
+                            )
+                    }
+                }
+
+                if let savings {
+
+                    Text("No cofrinho: \(savings)")
+                        .font(.subheadline)
                         .foregroundStyle(Constants.Colors.textGreenTitle)
-
-                    Text(balance)
-                        .font(.system(size: 34, weight: .bold))
-                        .contentTransition(.numericText())
-                        .foregroundStyle(Constants.Colors.textGreenDark)
                 }
 
-                Spacer()
-
-                if showIcon {
-
-                    Image(systemName: "dollarsign")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Constants.Colors.backGroundYellowDark)
-                        .frame(width: 46, height: 46)
-                        .background(
-                            Constants.Colors.backGroundYellowLight,
-                            in: RoundedRectangle(cornerRadius: 14)
-                        )
-                }
+                conversionSection
             }
-
-            if let savings {
-
-                Text("No cofrinho: \(savings)")
-                    .font(.subheadline)
-                    .foregroundStyle(Constants.Colors.textGreenTitle)
-            }
-            
-            conversionSection
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                .white,
+                in: RoundedRectangle(cornerRadius: 22)
+            )
+            .rotation3DEffect(
+                .degrees(isCardBent ? 3 : 0),
+                axis: (x: 1, y: 0, z: 0),
+                anchor: .top
+            )
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            .white,
-            in: RoundedRectangle(cornerRadius: 22)
-        )
+        .onAppear {
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.72).delay(0.15)) {
+                hasShownAnimal = true
+                isCardBent = true
+            }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    hasShownAnimal = false
+                    isCardBent = false
+                }
+            }
+        }
     }
     
     @ViewBuilder

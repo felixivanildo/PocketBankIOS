@@ -136,39 +136,39 @@ private var goalCard: some View {
 private func investimentosCardFunc(
         onTap: @escaping () -> Void
     ) -> some View {
-        Button(action: onTap){
-            investimentosCard
+        VStack(alignment: .leading, spacing: 12) {
+            Button(action: onTap) {
+                Text("Area de Investimentos")
+                    .font(.system(size: 20, weight: .bold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            DisclosureGroup("Taxas diárias") {
+                SelicCardView()
+                CdiCardView()
+            }
+            .tint(Constants.Colors.calmGreen)
+            .padding(14)
+            .background(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .font(.system(size: 13, weight: .bold))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
+            }
+
+            InvestimentosCard(onOpenInvestments: onTap)
         }
-        .buttonStyle(.plain)
-}
-    
+    }
+
     private func loadInvestInfo(_ invest: InvestmentTypeModel) {
         selectedInvestment = invest
         selectedSheet = BottomSheetPage.details
     }
     
 
-private var investimentosCard: some View {
-        VStack(alignment: .leading, spacing: 12){
-            Text("Area de Investimentos")
-                .font(.system(size: 20, weight: .bold))
-                .frame(alignment: .leading)
-            DisclosureGroup("Taxas diárias"){
-                SelicCardView()
-                CdiCardView()
-            }.tint(Constants.Colors.calmGreen)
-                .padding(14)
-                .background(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .font(.system(size: 13, weight: .bold))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
-                }
-            InvestimentosCard()
-        }
-    }
-    
 private var balanceMovment: some View {
     ScrollView{
         LazyVStack(alignment: .leading){

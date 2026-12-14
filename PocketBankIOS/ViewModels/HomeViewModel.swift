@@ -306,11 +306,11 @@ final class HomeViewModel {
         }
         .first { !$0.isEmpty }
         guard let name, !name.isEmpty else { return false }
-        let acronym = investment.investmentAcronym?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let acronym = investment.investmentAcronym
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : $0 }
             ?? name
-
+        
         home.availableBalance -= amount
         let investmentRecord = InvestmentRecordModel(
             investmentName: name,

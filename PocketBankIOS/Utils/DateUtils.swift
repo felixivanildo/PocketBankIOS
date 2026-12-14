@@ -52,3 +52,14 @@ var formattedMeetingDate: String {
     displayFormatter.dateFormat = "dd/MM/yyyy"
     return displayFormatter.string(from: date)
 }
+
+func makeDate(_ value: String) -> Date {
+    if value.lowercased() == "hoje" {
+        return .now
+    }
+    
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    return formatter.date(from: value) ?? .now
+}

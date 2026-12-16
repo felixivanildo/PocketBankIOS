@@ -13,7 +13,7 @@ struct BalanceCard: View {
 
     let balance: String
 
-    var savings: String? = nil
+    var investedAmount: String? = nil
     var showIcon = true
     
     var conversionBalance: Decimal? = nil
@@ -54,9 +54,9 @@ struct BalanceCard: View {
                 }
             }
 
-            if let savings {
+            if let investedAmount {
 
-                Text("No cofrinho: \(savings)")
+                Text("Total investido: \(investedAmount)")
                     .font(.subheadline)
                     .foregroundStyle(Constants.Colors.textGreenTitle)
             }

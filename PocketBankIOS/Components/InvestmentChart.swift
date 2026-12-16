@@ -25,9 +25,20 @@ struct WhiteFintechChartView: View {
     
     let title: String
     let dataByPeriod: [ChartPeriod: [ChartDataPoint]]
+    let showsVariation: Bool
     
     @State private var selectedPeriod: ChartPeriod = .oneMonth
     @State private var rawSelectedDate: Date? = nil
+
+    init(
+        title: String,
+        dataByPeriod: [ChartPeriod: [ChartDataPoint]],
+        showsVariation: Bool = true
+    ) {
+        self.title = title
+        self.dataByPeriod = dataByPeriod
+        self.showsVariation = showsVariation
+    }
     
     // Paleta de Cores (Fundo Branco)
     private let cardBackground = Color.white
@@ -108,17 +119,19 @@ private extension WhiteFintechChartView {
 
             Spacer()
 
-            HStack(spacing: 4) {
-                Image(systemName: variation.isPositive ? "arrow.up.right" : "arrow.down.right")
-                    .font(.system(size: 11, weight: .bold))
+            if showsVariation {
+                HStack(spacing: 4) {
+                    Image(systemName: variation.isPositive ? "arrow.up.right" : "arrow.down.right")
+                        .font(.system(size: 11, weight: .bold))
 
-                Text(String(format: "%+.2f%%", variation.percent))
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    Text(String(format: "%+.2f%%", variation.percent))
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                }
+                .foregroundStyle(activeColor)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(activeColor.opacity(0.14), in: Capsule())
             }
-            .foregroundStyle(activeColor)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(activeColor.opacity(0.14), in: Capsule())
         }
     }
 

@@ -46,10 +46,22 @@ enum UserProfile: String, CaseIterable, Identifiable {
     }
 }
 
-struct HomeModel {
+struct HomeModel: Codable {
 
     var availableBalance: Decimal = 125.00
     var savingsBalance: Decimal = 45.00
+    var savingsGoalName = "Bicicleta"
+    var savingsGoalAmount: Decimal = 200.00
+
+    var savingsProgress: Double {
+        guard savingsGoalAmount > 0 else { return 0 }
+
+        let progress = NSDecimalNumber(
+            decimal: savingsBalance / savingsGoalAmount
+        ).doubleValue
+
+        return min(max(progress, 0), 1)
+    }
 
     var pendingMissions = 3
 

@@ -17,7 +17,7 @@ struct InvestmentTypeModel: Identifiable {
     var investmentAcronym: String? = nil
     var investmentIncome: String? = nil
     var investmentTerm: String? = nil
-    var investmentLiquidity: String? = nil
+    var investmentLiquidity: InvestmentLiquidityRule = .unspecified
     var investmentRisk: String? = nil
  
     static let `default` = InvestmentTypeModel(

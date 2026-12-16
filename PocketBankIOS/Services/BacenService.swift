@@ -39,7 +39,6 @@ protocol SelicServiceProtocol {
 
 final class SelicService: SelicServiceProtocol {
     
-    private let endpoint = "https://bcb.gov.br/api/servico/sitebcb/taxaselic/ultima?withCredentialss=false"
     private let session: URLSession
 
     init(session: URLSession = .shared) {
@@ -47,7 +46,7 @@ final class SelicService: SelicServiceProtocol {
     }
 
     func fetchLatestSelic() async throws -> SelicRateModel {
-        guard let url = URL(string: endpoint) else {
+        guard let url = URL(string: Constants.API.bacenSelicURL) else {
             throw NetworkError.invalidURL
         }
 
@@ -80,15 +79,21 @@ protocol CdiServiceProtocol {
 
 final class CdiService: CdiServiceProtocol {
     
-    // Série 4389 = Taxa de juros - CDI anualizada base 252 (% a.a.)
-    private let endpoint = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados/ultimos/1?formato=json"
+    private let seriesCode: String
     private let session: URLSession
 
-    init(session: URLSession = .shared) {
+    init(
+        seriesCode: String = Constants.API.bacenCdiSeriesCode,
+        session: URLSession = .shared
+    ) {
+        self.seriesCode = seriesCode
         self.session = session
     }
 
     func fetchLatestCdi() async throws -> BacenRateModel {
+        let endpoint =
+            "\(Constants.API.bacenCdiBaseURL)/\(seriesCode)/\(Constants.API.bacenCdiLatestDataPath)"
+
         guard let url = URL(string: endpoint) else {
             throw URLError(.badURL)
         }

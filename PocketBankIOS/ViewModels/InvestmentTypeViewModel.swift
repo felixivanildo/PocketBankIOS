@@ -16,13 +16,16 @@ final class InvestmentTypeViewModel {
             investimentDescription: "Certificado de Depósito Bancário com rentabilidade pós ou pré-fixada.",
             investmentAcronym: "CDB",
             investmentIncome: "",
-            investmentTerm: "Definido na operacao",
+            investmentTerm: "No dia Seguinte",
+            investmentLiquidity: .daily,
             investmentRisk: ""
         ),
         InvestmentTypeModel(
             investmentName: "Tesouro Direto",
             investimentDescription: "Títulos públicos federais de baixo risco e liquidez diária.",
-            investmentAcronym: "TD"
+            investmentAcronym: "TD",
+            investmentTerm: "No dia Seguinte",
+            investmentLiquidity: .daily
         ),
         InvestmentTypeModel(
             investmentName: "LCI",

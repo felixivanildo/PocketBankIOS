@@ -12,37 +12,7 @@ struct CdiCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Cabeçalho do Card
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Taxa CDI Hoje")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary)
-
-                    Text("Referência de renda fixa (Bacen)")
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                Button {
-                    Task {
-                        await viewModel.loadCdiRate()
-                    }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Constants.Colors.calmGreen)
-                        .frame(width: 32, height: 32)
-                        .background(Constants.Colors.balanceMovimentationGreen, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .disabled(viewModel.isLoading)
-            }
-
-            Divider()
-
+     
             // Corpo de Valores
             if viewModel.isLoading {
                 HStack {
@@ -64,20 +34,26 @@ struct CdiCardView: View {
                             .foregroundStyle(.secondary)
 
                         Text(viewModel.formattedCdiRate)
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(Constants.Colors.calmGreen)
                     }
 
                     Spacer()
 
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("EQUIVALENTE MENSAL")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary)
-
-                        Text(viewModel.formattedMonthlyEstimate)
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(.primary)
+                        Button {
+                            Task {
+                                await viewModel.loadCdiRate()
+                            }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Constants.Colors.calmGreen)
+                                .frame(width: 32, height: 32)
+                                .background(Constants.Colors.balanceMovimentationGreen, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(viewModel.isLoading)
                     }
                 }
 
@@ -100,3 +76,5 @@ struct CdiCardView: View {
         }
     }
 }
+
+

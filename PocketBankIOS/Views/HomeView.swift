@@ -85,8 +85,8 @@ struct HomeView: View {
             balance: viewModel.currency(
                 viewModel.home.availableBalance
             ),
-            savings: viewModel.currency(
-                viewModel.home.savingsBalance
+            investedAmount: viewModel.currency(
+                viewModel.totalInvestedAmount
             ),
             conversionBalance: viewModel.home.availableBalance
         )
@@ -173,42 +173,47 @@ struct HomeView: View {
                 : "Progresso"
             )
             
-            VStack(alignment: .leading, spacing: 16) {
-                
-                HStack(spacing: 12) {
+            Button{
+                selectedTab = .bingo
+            }label: {
+                VStack(alignment: .leading, spacing: 16) {
                     
-                    cardIcon("square.grid.3x3")
-                    
-                    VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) {
                         
-                        Text("Resumo do bingo")
-                            .font(.headline)
+                        cardIcon("square.grid.3x3")
                         
-                        Text("\(viewModel.home.completedChallenges) de \(viewModel.home.totalChallenges) desafios concluídos")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            
+                            Text("Resumo do bingo")
+                                .font(.headline)
+                            
+                            Text("\(viewModel.home.completedChallenges) de \(viewModel.home.totalChallenges) desafios concluídos")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        
+                        Spacer()
                     }
                     
-                    Spacer()
-                }
-                
-                ProgressView(value: viewModel.home.progress)
-                    .tint(Constants.Colors.progress)
-                
-                VStack(alignment: .leading, spacing: 6) {
+                    ProgressView(value: viewModel.home.progress)
+                        .tint(Constants.Colors.progress)
                     
-                    Text("Objetivo final: completar a cartela")
-                        .font(.subheadline)
-                    
-                    Text("Recompensa: \(viewModel.home.reward)")
-                        .font(.subheadline)
-                        .foregroundStyle(Constants.Colors.calmGreen)
+                    VStack(alignment: .leading, spacing: 6) {
+                        
+                        Text("Objetivo final: completar a cartela")
+                            .font(.subheadline)
+                        
+                        Text("Recompensa: \(viewModel.home.reward)")
+                            .font(.subheadline)
+                            .foregroundStyle(Constants.Colors.calmGreen)
+                    }
                 }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white, in: RoundedRectangle(cornerRadius: 20))
-            .foregroundStyle(Constants.Colors.textGreenDark)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white, in: RoundedRectangle(cornerRadius: 20))
+                .foregroundStyle(Constants.Colors.textGreenDark)
+            }.buttonStyle(.plain) // Evita que os textos fiquem azuis por padrão
+
         }
     }
     

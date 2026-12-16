@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct BingoItem: Identifiable {
+struct BingoItem: Identifiable, Codable {
 
     let id: Int
 

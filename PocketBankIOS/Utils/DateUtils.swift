@@ -7,15 +7,7 @@
 
 import Foundation
 
-func formatOperationDate(_ dateString: String) -> String {
-    let inputFormatter = DateFormatter()
-    inputFormatter.dateFormat = "yyyy-MM-dd"
-    inputFormatter.locale = Locale(identifier: "pt_BR")
-    
-    guard let date = inputFormatter.date(from: dateString) else {
-        return dateString // Retorna a própria string caso o formato seja inválido
-    }
-    
+func formatOperationDate(_ date: Date) -> String {
     let calendar = Calendar.current
     
     if calendar.isDateInToday(date) {
@@ -48,7 +40,7 @@ func formatToBrazilianDate(_ dateString: String) -> String {
 }
 
 var formattedMeetingDate: String {
-    var selicRate: SelicRateModel? = nil
+    let selicRate: SelicRateModel? = nil
 
     guard let isoString = selicRate?.dataReuniaoCopom else { return "" }
     
@@ -59,4 +51,15 @@ var formattedMeetingDate: String {
     displayFormatter.locale = Locale(identifier: "pt_BR")
     displayFormatter.dateFormat = "dd/MM/yyyy"
     return displayFormatter.string(from: date)
+}
+
+func makeDate(_ value: String) -> Date {
+    if value.lowercased() == "hoje" {
+        return .now
+    }
+    
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    return formatter.date(from: value) ?? .now
 }

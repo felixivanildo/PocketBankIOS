@@ -15,20 +15,21 @@ enum BottomSheetPage {
 }
 
 struct SavingsView: View {
-    @Environment(\.dismiss) private var dismiss
-    
-    // Instancia o ViewModel e observa suas alterações
-    let viewModel: SavingsViewModel
-    let balanceModel: BalanceMovimentationViewModel
+    let homeViewModel: HomeViewModel
     let investmentModel: InvestmentTypeViewModel
     
-    var onInvest: ((Double) -> Void)? = nil
-
-    @State private var amount: Double = 0.0
+    @State private var amount: Decimal = 0
+    @State private var showInvestmentError = false
     @FocusState private var isInputFocused: Bool
     @State private var isSheetShown = false
+    @State private var dollarAnimationTrigger = 0
     @State private var selectedSheet: BottomSheetPage = BottomSheetPage.default
     @State private var selectedInvestment: InvestmentTypeModel = .default
+    @State private var cdiAnnualRate: Double?
+    @State private var selicAnnualRate: Double?
+    @State private var cdiRateError: String?
+    @State private var selicRateError: String?
+    @State private var isLoadingInvestmentRates = true
 
     @Binding var selectedTab: AppTab
     @Binding var selectedProfile: UserProfile
@@ -74,7 +75,10 @@ struct SavingsView: View {
               }
             }
                 
-        }.sheet(isPresented: $isSheetShown) {
+        }.sheet(
+            isPresented: $isSheetShown,
+            onDismiss: { dollarAnimationTrigger += 1 }
+        ) {
             
             if(selectedSheet == BottomSheetPage.invests){
                 ScrollView{
@@ -86,6 +90,13 @@ struct SavingsView: View {
                 }
             }
         }
+        .task {
+            homeViewModel.refreshMaturedInvestments()
+            await refreshInvestmentsAtNextDay()
+        }
+        .task {
+            await loadInvestmentRates()
+        }
 
     }
     
@@ -93,10 +104,16 @@ struct SavingsView: View {
 
 private var balanceCard: some View {
         BalanceCard(
-            title: "NO COFRINHO",
-            balance:
-                viewModel.formattedAmount(viewModel.model.savedAmount)
-           
+            title: selectedProfile == .child
+                ? "SALDO DISPONÍVEL"
+                : "SALDO DISPONÍVEL DO LUCAS",
+            balance: homeViewModel.currency(
+                homeViewModel.home.availableBalance
+            ),
+            investedAmount: homeViewModel.currency(
+                homeViewModel.totalInvestedAmount
+            ),
+            conversionBalance: homeViewModel.home.availableBalance
         )
     }
     
@@ -115,11 +132,17 @@ private func goalCardFunc(
 private var goalCard: some View {
     VStack(alignment: .leading, spacing: 12){
         GoalCard(
-            goalName: viewModel.model.goalName,
-            balance: viewModel.formattedAmount(viewModel.model.savedAmount),
-            savings:  viewModel.formattedAmount(viewModel.model.savings),
-            moneyGoal:  viewModel.formattedAmount(viewModel.model.moneyGoal),
-            progress: viewModel.calculateProgress(viewModel.model.moneyGoal, viewModel.model.balance)
+            goalName: homeViewModel.home.savingsGoalName,
+            balance: homeViewModel.currency(
+                homeViewModel.home.savingsBalance
+            ),
+            savings: homeViewModel.currency(
+                homeViewModel.home.savingsBalance
+            ),
+            moneyGoal: homeViewModel.currency(
+                homeViewModel.home.savingsGoalAmount
+            ),
+            progress: homeViewModel.home.savingsProgress
         )
     }
 }
@@ -156,7 +179,185 @@ private var investimentosCard: some View {
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
                 }
-            InvestimentosCard()
+
+            DisclosureGroup("Disponível") {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Total aplicado registrado")
+                        .font(.system(size: 13, weight: .bold))
+
+                    Text(homeViewModel.currency(
+                        homeViewModel.totalInvestedAmount
+                    ))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundStyle(Constants.Colors.calmGreen)
+
+                    WhiteFintechChartView(
+                        title: "Previsão de rendimento",
+                        dataByPeriod: investmentChartDataByPeriod,
+                        showsVariation: false
+                    )
+
+                    Text("Registros antigos usam CDI/Selic atuais quando disponíveis. A projeção supõe reinvestimento; o resgate real continua no dia seguinte.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+
+                    if let cdiRateError {
+                        Text(cdiRateError)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.red)
+                    }
+                    if let selicRateError {
+                        Text(selicRateError)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.red)
+                    }
+                }
+                .padding(.top, 12)
+            }
+            .tint(Constants.Colors.calmGreen)
+            .padding(14)
+            .background(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .font(.system(size: 13, weight: .bold))
+            .overlay {
+                        RoundedRectangle(cornerRadius: 16)
+                            .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
+            }
+
+            InvestimentosCard(animationTrigger: $dollarAnimationTrigger) {
+                isSheetShown = !isSheetShown
+
+            }
+        }
+    }
+
+    private var investmentChartDataByPeriod: [ChartPeriod: [ChartDataPoint]] {
+        let calendar = Calendar.current
+        let now = Date()
+        let earningsByDay = homeViewModel.projectedInvestmentEarningsByDay(
+            through: 365,
+            asOf: now,
+            fallbackDailyRates: currentDailyReturnRates
+        )
+        var dataByPeriod: [ChartPeriod: [ChartDataPoint]] = [:]
+
+        for period in ChartPeriod.allCases {
+            let dayCount: Int
+            switch period {
+            case .oneDay: dayCount = 1
+            case .fiveDays: dayCount = 5
+            case .oneMonth: dayCount = 30
+            case .sixMonths: dayCount = 180
+            case .oneYear: dayCount = 365
+            }
+
+            dataByPeriod[period] = (0...dayCount).compactMap { offset in
+                guard let date = calendar.date(
+                    byAdding: .day,
+                    value: offset,
+                    to: now
+                ) else {
+                    return nil
+                }
+                let earnings = earningsByDay[offset] ?? .zero
+                return ChartDataPoint(
+                    date: date,
+                    value: NSDecimalNumber(decimal: earnings).doubleValue
+                )
+            }
+        }
+        return dataByPeriod
+    }
+
+    private func dailyReturnRate(
+        for investment: InvestmentTypeModel
+    ) -> Decimal? {
+        let acronym = (investment.investmentAcronym ?? "").uppercased()
+        return currentDailyReturnRates[acronym]
+    }
+
+    private var currentDailyReturnRates: [String: Decimal] {
+        var rates: [String: Decimal] = [:]
+        if let cdiAnnualRate {
+            rates["CDB"] = dailyRate(
+                annualRate: cdiAnnualRate,
+                annualBasis: 252
+            )
+        }
+        if let selicAnnualRate {
+            rates["TD"] = dailyRate(
+                annualRate: selicAnnualRate,
+                annualBasis: 365
+            )
+        }
+        return rates
+    }
+
+    private func dailyRate(
+        annualRate: Double,
+        annualBasis: Double
+    ) -> Decimal {
+        let rate = (pow(1 + annualRate / 100, 1 / annualBasis) - 1) * 100
+        return Decimal(rate)
+    }
+
+    private func requiresMarketRate(
+        for investment: InvestmentTypeModel
+    ) -> Bool {
+        ["CDB", "TD"].contains(
+            (investment.investmentAcronym ?? "").uppercased()
+        )
+    }
+
+    private var investmentButtonTitle: String {
+        if isLoadingInvestmentRates && requiresMarketRate(for: selectedInvestment) {
+            return "Atualizando taxas..."
+        }
+        guard amount > 0 else { return "Investir" }
+        return "Investir \(homeViewModel.currency(amount))"
+    }
+
+    private func loadInvestmentRates() async {
+        defer { isLoadingInvestmentRates = false }
+
+        do {
+            let rate = try await CdiService().fetchLatestCdi()
+            cdiAnnualRate = rate.numericValue
+            cdiRateError = nil
+        } catch {
+            cdiRateError = "CDI indisponível: \(error.localizedDescription)"
+        }
+
+        do {
+            let rate = try await SelicService().fetchLatestSelic()
+            selicAnnualRate = rate.metaSelic
+            selicRateError = nil
+        } catch {
+            selicRateError = "Selic indisponível: \(error.localizedDescription)"
+        }
+    }
+
+    private func refreshInvestmentsAtNextDay() async {
+        while !Task.isCancelled {
+            let calendar = Calendar.current
+            let startOfToday = calendar.startOfDay(for: .now)
+            guard let nextDay = calendar.date(
+                byAdding: .day,
+                value: 1,
+                to: startOfToday
+            ) else {
+                return
+            }
+
+            let delay = max(nextDay.timeIntervalSinceNow, 1)
+            do {
+                try await Task.sleep(
+                    nanoseconds: UInt64(delay * 1_000_000_000)
+                )
+            } catch {
+                return
+            }
+            homeViewModel.refreshMaturedInvestments()
         }
     }
     
@@ -165,15 +366,22 @@ private var balanceMovment: some View {
         LazyVStack(alignment: .leading){
             Text("Extrato Recente")
                 .font(.system(size: 20, weight: .semibold))
-            ForEach(balanceModel.model, id: \.balanceOperationId){
-                item in
-                BalanceMoviment(
-                    balanceIconName: balanceModel.extractIconRawValue(item.balanceIconName).rawValue,
-                    operationDescription: item.operationDescription,
-                    operationTipe: item.operationType,
-                    operationWhen: formatOperationDate(item.operationWhen ?? ""),
-                    operationAmount: currency(item.operationAmount)
-                )
+
+            if homeViewModel.balanceMovements.isEmpty {
+                Text("Nenhuma movimentação registrada")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 12)
+            } else {
+                ForEach(homeViewModel.balanceMovements, id: \.balanceOperationId) { item in
+                    BalanceMoviment(
+                        balanceIconName: OperationType(from: item.balanceIconName ?? "")?.rawValue ?? OperationType.questionMark.rawValue,
+                        operationDescription: item.operationDescription,
+                        operationTipe: item.operationType,
+                        operationWhen: formatOperationDate(item.operationWhen),
+                        operationAmount: currency(item.operationAmount)
+                    )
+                }
             }
         }
     }
@@ -248,7 +456,7 @@ private var investmentDetailsSheet: some View {
 
                         InfoSection(
                             title: "Liquidez",
-                            description: "Resgate depende das regras do produto."
+                            description: selectedInvestment.investmentLiquidity.title
                         )
 
                         InfoSection(
@@ -287,11 +495,11 @@ private var investmentDetailsSheet: some View {
                                }
 
                                // Atalhos rápidos compactos
-                               ForEach([5.0, 10.0, 20.0], id: \.self) { quickValue in
+                               ForEach([Decimal(5), Decimal(10), Decimal(20)], id: \.self) { quickValue in
                                    Button {
                                        amount += quickValue
                                    } label: {
-                                       Text("+\(Int(quickValue))")
+                                       Text("+\(NSDecimalNumber(decimal: quickValue).intValue)")
                                            .font(.system(size: 13, weight: .bold))
                                            .foregroundStyle(Constants.Colors.calmGreen)
                                            .frame(width: 44, height: 44)
@@ -317,12 +525,21 @@ private var investmentDetailsSheet: some View {
                        // Botão Principal (adapta o texto se houver valor digitado)
                        Button {
                            isInputFocused = false
-                           if amount > 0 {
-                               onInvest?(amount)
+                           guard homeViewModel.invest(
+                               amount: amount,
+                               in: selectedInvestment,
+                               dailyReturnRatePercent: dailyReturnRate(
+                                   for: selectedInvestment
+                               )
+                           ) else {
+                               showInvestmentError = true
+                               return
                            }
-                           dismiss()
+                           amount = 0
+                           isSheetShown = false
+                           selectedSheet = BottomSheetPage.default
                        } label: {
-                           Text(amount > 0 ? "Investir R$ \(amount, specifier: "%.2f")" : "Investir")
+                           Text(investmentButtonTitle)
                                .font(.system(size: 16, weight: .bold))
                                .foregroundStyle(.black.opacity(0.85))
                                .frame(maxWidth: .infinity)
@@ -333,6 +550,11 @@ private var investmentDetailsSheet: some View {
                                )
                        }
                        .buttonStyle(.plain)
+                       .disabled(
+                           amount <= 0 ||
+                               (isLoadingInvestmentRates &&
+                                requiresMarketRate(for: selectedInvestment))
+                       )
                     Button {
                         isSheetShown = false
                         selectedSheet = BottomSheetPage.default
@@ -356,6 +578,11 @@ private var investmentDetailsSheet: some View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(28)
+                .alert("Não foi possível investir", isPresented: $showInvestmentError) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Informe um valor positivo que não ultrapasse o saldo disponível.")
+                }
     }
 }
     
@@ -485,8 +712,7 @@ private var dynamicRateCard: some View {
 #Preview {
     NavigationStack {
         SavingsView(
-            viewModel: SavingsViewModel(),
-            balanceModel: BalanceMovimentationViewModel(),
+            homeViewModel: HomeViewModel(),
             investmentModel: InvestmentTypeViewModel(),
             selectedTab: .constant(.savings),
             selectedProfile: .constant(.child)

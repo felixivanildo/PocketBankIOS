@@ -438,7 +438,19 @@ final class HomeViewModel {
         let wasCompleted = bingoChallenges[index].completed
         bingoChallenges[index].completed.toggle()
 
-        if !wasCompleted && !bingoChallenges[index].rewardGranted {
+        if wasCompleted {
+            if bingoChallenges[index].rewardGranted,
+               let rewardValue = bingoChallenges[index].rewardValue,
+               rewardValue > 0 {
+                home.availableBalance -= rewardValue
+                appendMovement(
+                    description: "Desafio desfeito: \(bingoChallenges[index].task)",
+                    operationType: .exit,
+                    amount: rewardValue
+                )
+            }
+            bingoChallenges[index].rewardGranted = false
+        } else if !bingoChallenges[index].rewardGranted {
             bingoChallenges[index].rewardGranted = true
 
             if let rewardValue = bingoChallenges[index].rewardValue,

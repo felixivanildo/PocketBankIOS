@@ -26,6 +26,11 @@ struct SavingsView: View {
     @State private var isSheetShown = false
     @State private var selectedSheet: BottomSheetPage = BottomSheetPage.default
     @State private var selectedInvestment: InvestmentTypeModel = .default
+    @State private var cdiAnnualRate: Double?
+    @State private var selicAnnualRate: Double?
+    @State private var cdiRateError: String?
+    @State private var selicRateError: String?
+    @State private var isLoadingInvestmentRates = true
 
     @Binding var selectedTab: AppTab
     @Binding var selectedProfile: UserProfile
@@ -82,6 +87,13 @@ struct SavingsView: View {
                     investmentDetailsSheet
                 }
             }
+        }
+        .task {
+            homeViewModel.refreshMaturedInvestments()
+            await refreshInvestmentsAtNextDay()
+        }
+        .task {
+            await loadInvestmentRates()
         }
 
     }
@@ -165,7 +177,177 @@ private var investimentosCard: some View {
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
                 }
+
+            DisclosureGroup("Disponível") {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Rendimento acumulado")
+                        .font(.system(size: 14, weight: .semibold))
+
+                    Text(homeViewModel.currency(
+                        homeViewModel.totalInvestmentEarnings
+                    ))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundStyle(Constants.Colors.calmGreen)
+
+                    WhiteFintechChartView(
+                        title: "Rendimento de todos os investimentos",
+                        dataByPeriod: investmentChartDataByPeriod
+                    )
+
+                    Text("Estimativa: CDB usa CDI e Tesouro usa Selic na aplicação. Os demais tipos não têm rendimento simulado.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+
+                    if let cdiRateError {
+                        Text(cdiRateError)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.red)
+                    }
+                    if let selicRateError {
+                        Text(selicRateError)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.red)
+                    }
+                }
+                .padding(.top, 12)
+            }
+            .tint(Constants.Colors.calmGreen)
+            .padding(14)
+            .background(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .font(.system(size: 13, weight: .bold))
+            .overlay {
+                        RoundedRectangle(cornerRadius: 16)
+                            .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
+            }
+
             InvestimentosCard()
+        }
+    }
+
+    private var investmentChartDataByPeriod: [ChartPeriod: [ChartDataPoint]] {
+        let calendar = Calendar.current
+        let now = Date()
+        var dataByPeriod: [ChartPeriod: [ChartDataPoint]] = [:]
+
+        for period in ChartPeriod.allCases {
+            let dayCount: Int
+            switch period {
+            case .oneDay: dayCount = 1
+            case .fiveDays: dayCount = 5
+            case .oneMonth: dayCount = 30
+            case .sixMonths: dayCount = 180
+            case .oneYear: dayCount = 365
+            }
+
+            guard let startDate = calendar.date(
+                byAdding: .day,
+                value: -dayCount,
+                to: now
+            ) else {
+                dataByPeriod[period] = []
+                continue
+            }
+
+            dataByPeriod[period] = (0...dayCount).compactMap { offset in
+                guard let date = calendar.date(
+                    byAdding: .day,
+                    value: offset,
+                    to: startDate
+                ) else {
+                    return nil
+                }
+                let earnings = homeViewModel.investmentEarnings(asOf: date)
+                return ChartDataPoint(
+                    date: date,
+                    value: NSDecimalNumber(decimal: earnings).doubleValue
+                )
+            }
+        }
+        return dataByPeriod
+    }
+
+    private func dailyReturnRate(
+        for investment: InvestmentTypeModel
+    ) -> Decimal? {
+        let acronym = (investment.investmentAcronym ?? "").uppercased()
+        let annualRate: Double
+        let annualBasis: Double
+
+        switch acronym {
+        case "CDB":
+            guard let cdiAnnualRate else { return nil }
+            annualRate = cdiAnnualRate
+            annualBasis = 252
+        case "TD":
+            guard let selicAnnualRate else { return nil }
+            annualRate = selicAnnualRate
+            annualBasis = 365
+        default:
+            return nil
+        }
+
+        let rate = (pow(1 + annualRate / 100, 1 / annualBasis) - 1) * 100
+        return Decimal(rate)
+    }
+
+    private func requiresMarketRate(
+        for investment: InvestmentTypeModel
+    ) -> Bool {
+        ["CDB", "TD"].contains(
+            (investment.investmentAcronym ?? "").uppercased()
+        )
+    }
+
+    private var investmentButtonTitle: String {
+        if isLoadingInvestmentRates && requiresMarketRate(for: selectedInvestment) {
+            return "Atualizando taxas..."
+        }
+        guard amount > 0 else { return "Investir" }
+        return "Investir \(homeViewModel.currency(amount))"
+    }
+
+    private func loadInvestmentRates() async {
+        defer { isLoadingInvestmentRates = false }
+
+        do {
+            let rate = try await CdiService().fetchLatestCdi()
+            cdiAnnualRate = rate.numericValue
+            cdiRateError = nil
+        } catch {
+            cdiRateError = "CDI indisponível: \(error.localizedDescription)"
+        }
+
+        do {
+            let rate = try await SelicService().fetchLatestSelic()
+            selicAnnualRate = rate.metaSelic
+            selicRateError = nil
+        } catch {
+            selicRateError = "Selic indisponível: \(error.localizedDescription)"
+        }
+    }
+
+    private func refreshInvestmentsAtNextDay() async {
+        while !Task.isCancelled {
+            let calendar = Calendar.current
+            let startOfToday = calendar.startOfDay(for: .now)
+            guard let nextDay = calendar.date(
+                byAdding: .day,
+                value: 1,
+                to: startOfToday
+            ) else {
+                return
+            }
+
+            let delay = max(nextDay.timeIntervalSinceNow, 1)
+            do {
+                try await Task.sleep(
+                    nanoseconds: UInt64(delay * 1_000_000_000)
+                )
+            } catch {
+                return
+            }
+            homeViewModel.refreshMaturedInvestments()
         }
     }
     
@@ -335,7 +517,10 @@ private var investmentDetailsSheet: some View {
                            isInputFocused = false
                            guard homeViewModel.invest(
                                amount: amount,
-                               in: selectedInvestment
+                               in: selectedInvestment,
+                               dailyReturnRatePercent: dailyReturnRate(
+                                   for: selectedInvestment
+                               )
                            ) else {
                                showInvestmentError = true
                                return
@@ -343,7 +528,7 @@ private var investmentDetailsSheet: some View {
                            amount = 0
                            dismiss()
                        } label: {
-                           Text(amount > 0 ? "Investir \(homeViewModel.currency(amount))" : "Investir")
+                           Text(investmentButtonTitle)
                                .font(.system(size: 16, weight: .bold))
                                .foregroundStyle(.black.opacity(0.85))
                                .frame(maxWidth: .infinity)
@@ -354,7 +539,11 @@ private var investmentDetailsSheet: some View {
                                )
                        }
                        .buttonStyle(.plain)
-                       .disabled(amount <= 0)
+                       .disabled(
+                           amount <= 0 ||
+                               (isLoadingInvestmentRates &&
+                                requiresMarketRate(for: selectedInvestment))
+                       )
                     Button {
                         isSheetShown = false
                         selectedSheet = BottomSheetPage.default

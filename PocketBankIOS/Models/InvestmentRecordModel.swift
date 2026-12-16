@@ -30,6 +30,8 @@ struct InvestmentRecordModel: Identifiable, Codable {
     let investedAmount: Decimal
     let investedAt: Date
     let liquidityRule: InvestmentLiquidityRule
+    let dailyReturnRatePercent: Decimal?
+    var returnedAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -37,7 +39,9 @@ struct InvestmentRecordModel: Identifiable, Codable {
         investmentAcronym: String,
         investedAmount: Decimal,
         investedAt: Date = .now,
-        liquidityRule: InvestmentLiquidityRule
+        liquidityRule: InvestmentLiquidityRule,
+        dailyReturnRatePercent: Decimal? = nil,
+        returnedAt: Date? = nil
     ) {
         self.id = id
         self.investmentName = investmentName
@@ -45,5 +49,14 @@ struct InvestmentRecordModel: Identifiable, Codable {
         self.investedAmount = investedAmount
         self.investedAt = investedAt
         self.liquidityRule = liquidityRule
+        self.dailyReturnRatePercent = dailyReturnRatePercent
+        self.returnedAt = returnedAt
+    }
+
+    var maturityDate: Date {
+        let calendar = Calendar.current
+        let investmentDay = calendar.startOfDay(for: investedAt)
+        return calendar.date(byAdding: .day, value: 1, to: investmentDay)
+            ?? investedAt
     }
 }

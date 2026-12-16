@@ -165,7 +165,9 @@ private var investimentosCard: some View {
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
                 }
-            InvestimentosCard()
+            InvestimentosCard{
+                isSheetShown = !isSheetShown
+            }
         }
     }
     

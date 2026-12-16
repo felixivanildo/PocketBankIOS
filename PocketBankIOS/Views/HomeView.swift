@@ -85,8 +85,8 @@ struct HomeView: View {
             balance: viewModel.currency(
                 viewModel.home.availableBalance
             ),
-            savings: viewModel.currency(
-                viewModel.home.savingsBalance
+            investedAmount: viewModel.currency(
+                viewModel.totalInvestedAmount
             ),
             conversionBalance: viewModel.home.availableBalance
         )

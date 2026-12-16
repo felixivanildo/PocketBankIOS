@@ -110,8 +110,8 @@ private var balanceCard: some View {
             balance: homeViewModel.currency(
                 homeViewModel.home.availableBalance
             ),
-            savings: homeViewModel.currency(
-                homeViewModel.home.savingsBalance
+            investedAmount: homeViewModel.currency(
+                homeViewModel.totalInvestedAmount
             ),
             conversionBalance: homeViewModel.home.availableBalance
         )
@@ -182,7 +182,7 @@ private var investimentosCard: some View {
 
             DisclosureGroup("Disponível") {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Total investido atualmente")
+                    Text("Total aplicado registrado")
                         .font(.system(size: 14, weight: .semibold))
 
                     Text(homeViewModel.currency(
@@ -197,7 +197,7 @@ private var investimentosCard: some View {
                         showsVariation: false
                     )
 
-                    Text("Projeção com reinvestimento da mesma taxa diária até o prazo selecionado. As aplicações reais continuam vencendo no dia seguinte.")
+                    Text("Registros antigos usam CDI/Selic atuais quando disponíveis. A projeção supõe reinvestimento; o resgate real continua no dia seguinte.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
 
@@ -236,7 +236,8 @@ private var investimentosCard: some View {
         let now = Date()
         let earningsByDay = homeViewModel.projectedInvestmentEarningsByDay(
             through: 365,
-            asOf: now
+            asOf: now,
+            fallbackDailyRates: currentDailyReturnRates
         )
         var dataByPeriod: [ChartPeriod: [ChartDataPoint]] = [:]
 
@@ -272,22 +273,30 @@ private var investimentosCard: some View {
         for investment: InvestmentTypeModel
     ) -> Decimal? {
         let acronym = (investment.investmentAcronym ?? "").uppercased()
-        let annualRate: Double
-        let annualBasis: Double
+        return currentDailyReturnRates[acronym]
+    }
 
-        switch acronym {
-        case "CDB":
-            guard let cdiAnnualRate else { return nil }
-            annualRate = cdiAnnualRate
-            annualBasis = 252
-        case "TD":
-            guard let selicAnnualRate else { return nil }
-            annualRate = selicAnnualRate
-            annualBasis = 365
-        default:
-            return nil
+    private var currentDailyReturnRates: [String: Decimal] {
+        var rates: [String: Decimal] = [:]
+        if let cdiAnnualRate {
+            rates["CDB"] = dailyRate(
+                annualRate: cdiAnnualRate,
+                annualBasis: 252
+            )
         }
+        if let selicAnnualRate {
+            rates["TD"] = dailyRate(
+                annualRate: selicAnnualRate,
+                annualBasis: 365
+            )
+        }
+        return rates
+    }
 
+    private func dailyRate(
+        annualRate: Double,
+        annualBasis: Double
+    ) -> Decimal {
         let rate = (pow(1 + annualRate / 100, 1 / annualBasis) - 1) * 100
         return Decimal(rate)
     }

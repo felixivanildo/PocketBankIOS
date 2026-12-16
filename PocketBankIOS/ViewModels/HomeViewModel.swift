@@ -180,20 +180,20 @@ final class HomeViewModel {
     }
 
     var totalInvestedAmount: Decimal {
-        activeInvestments(asOf: .now).reduce(Decimal.zero) {
+        investments.reduce(Decimal.zero) {
             $0 + $1.investedAmount
         }
     }
 
     func projectedInvestmentEarningsByDay(
         through dayCount: Int,
-        asOf date: Date = .now
+        asOf date: Date = .now,
+        fallbackDailyRates: [String: Decimal] = [:]
     ) -> [Int: Decimal] {
-        let currentInvestments = activeInvestments(asOf: date)
-        let principal = currentInvestments.reduce(Decimal.zero) {
+        let principal = investments.reduce(Decimal.zero) {
             $0 + $1.investedAmount
         }
-        var projectedValues = currentInvestments.map(\.investedAmount)
+        var projectedValues = investments.map(\.investedAmount)
         var projections: [Int: Decimal] = [0: .zero]
 
         guard dayCount > 0 else { return projections }
@@ -209,10 +209,12 @@ final class HomeViewModel {
             }
 
             var totalProjectedValue = Decimal.zero
-            for index in currentInvestments.indices {
-                let investment = currentInvestments[index]
+            for index in investments.indices {
+                let investment = investments[index]
+                let dailyRate = investment.dailyReturnRatePercent
+                    ?? fallbackDailyRates[investment.investmentAcronym.uppercased()]
                 if shouldAccrueReturn(for: investment, on: projectionDate),
-                   let dailyRate = investment.dailyReturnRatePercent {
+                   let dailyRate {
                     projectedValues[index] *= 1 + dailyRate / 100
                 }
                 totalProjectedValue += projectedValues[index]
@@ -220,12 +222,6 @@ final class HomeViewModel {
             projections[day] = roundedToCents(totalProjectedValue - principal)
         }
         return projections
-    }
-
-    private func activeInvestments(asOf date: Date) -> [InvestmentRecordModel] {
-        investments.filter {
-            $0.returnedAt == nil && $0.maturityDate > date
-        }
     }
 
     var awaitingApprovalCount: Int {

@@ -42,6 +42,9 @@ struct RewardsView: View {
                             balance: viewModel.currency(
                                 viewModel.home.availableBalance
                             ),
+                            investedAmount: viewModel.currency(
+                                viewModel.totalInvestedAmount
+                            ),
                             showIcon: false
                         )
 

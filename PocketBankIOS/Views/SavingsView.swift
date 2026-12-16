@@ -183,7 +183,7 @@ private var investimentosCard: some View {
             DisclosureGroup("Disponível") {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Total aplicado registrado")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13, weight: .bold))
 
                     Text(homeViewModel.currency(
                         homeViewModel.totalInvestedAmount

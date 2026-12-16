@@ -34,7 +34,7 @@ struct CdiCardView: View {
                             .foregroundStyle(.secondary)
 
                         Text(viewModel.formattedCdiRate)
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(Constants.Colors.calmGreen)
                     }
 

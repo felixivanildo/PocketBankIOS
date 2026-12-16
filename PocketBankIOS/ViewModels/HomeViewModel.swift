@@ -179,14 +179,52 @@ final class HomeViewModel {
         missions.filter { $0.status == .approved }
     }
 
-    var totalInvestmentEarnings: Decimal {
-        investmentEarnings(asOf: .now)
+    var totalInvestedAmount: Decimal {
+        activeInvestments(asOf: .now).reduce(Decimal.zero) {
+            $0 + $1.investedAmount
+        }
     }
 
-    func investmentEarnings(asOf date: Date) -> Decimal {
-        investments.reduce(Decimal.zero) { total, investment in
-            guard investment.maturityDate <= date else { return total }
-            return total + investmentEarning(for: investment)
+    func projectedInvestmentEarningsByDay(
+        through dayCount: Int,
+        asOf date: Date = .now
+    ) -> [Int: Decimal] {
+        let currentInvestments = activeInvestments(asOf: date)
+        let principal = currentInvestments.reduce(Decimal.zero) {
+            $0 + $1.investedAmount
+        }
+        var projectedValues = currentInvestments.map(\.investedAmount)
+        var projections: [Int: Decimal] = [0: .zero]
+
+        guard dayCount > 0 else { return projections }
+
+        let calendar = Calendar.current
+        for day in 1...dayCount {
+            guard let projectionDate = calendar.date(
+                byAdding: .day,
+                value: day,
+                to: date
+            ) else {
+                continue
+            }
+
+            var totalProjectedValue = Decimal.zero
+            for index in currentInvestments.indices {
+                let investment = currentInvestments[index]
+                if shouldAccrueReturn(for: investment, on: projectionDate),
+                   let dailyRate = investment.dailyReturnRatePercent {
+                    projectedValues[index] *= 1 + dailyRate / 100
+                }
+                totalProjectedValue += projectedValues[index]
+            }
+            projections[day] = roundedToCents(totalProjectedValue - principal)
+        }
+        return projections
+    }
+
+    private func activeInvestments(asOf date: Date) -> [InvestmentRecordModel] {
+        investments.filter {
+            $0.returnedAt == nil && $0.maturityDate > date
         }
     }
 
@@ -368,12 +406,23 @@ final class HomeViewModel {
     private func investmentEarning(
         for investment: InvestmentRecordModel
     ) -> Decimal {
-        guard let dailyRate = investment.dailyReturnRatePercent else {
+        guard shouldAccrueReturn(
+            for: investment,
+            on: investment.maturityDate
+        ), let dailyRate = investment.dailyReturnRatePercent else {
             return .zero
         }
         return roundedToCents(
             investment.investedAmount * dailyRate / 100
         )
+    }
+
+    private func shouldAccrueReturn(
+        for investment: InvestmentRecordModel,
+        on date: Date
+    ) -> Bool {
+        investment.investmentAcronym.uppercased() != "CDB"
+            || !Calendar.current.isDateInWeekend(date)
     }
 
     private func roundedToCents(_ amount: Decimal) -> Decimal {

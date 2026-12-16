@@ -15,8 +15,6 @@ enum BottomSheetPage {
 }
 
 struct SavingsView: View {
-    @Environment(\.dismiss) private var dismiss
-    
     let homeViewModel: HomeViewModel
     let investmentModel: InvestmentTypeViewModel
     
@@ -24,6 +22,7 @@ struct SavingsView: View {
     @State private var showInvestmentError = false
     @FocusState private var isInputFocused: Bool
     @State private var isSheetShown = false
+    @State private var dollarAnimationTrigger = 0
     @State private var selectedSheet: BottomSheetPage = BottomSheetPage.default
     @State private var selectedInvestment: InvestmentTypeModel = .default
     @State private var cdiAnnualRate: Double?
@@ -76,7 +75,10 @@ struct SavingsView: View {
               }
             }
                 
-        }.sheet(isPresented: $isSheetShown) {
+        }.sheet(
+            isPresented: $isSheetShown,
+            onDismiss: { dollarAnimationTrigger += 1 }
+        ) {
             
             if(selectedSheet == BottomSheetPage.invests){
                 ScrollView{
@@ -180,21 +182,22 @@ private var investimentosCard: some View {
 
             DisclosureGroup("Disponível") {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Rendimento acumulado")
+                    Text("Total investido atualmente")
                         .font(.system(size: 14, weight: .semibold))
 
                     Text(homeViewModel.currency(
-                        homeViewModel.totalInvestmentEarnings
+                        homeViewModel.totalInvestedAmount
                     ))
                     .font(.system(size: 24, weight: .bold, design: .rounded))
                     .foregroundStyle(Constants.Colors.calmGreen)
 
                     WhiteFintechChartView(
-                        title: "Rendimento de todos os investimentos",
-                        dataByPeriod: investmentChartDataByPeriod
+                        title: "Previsão de rendimento",
+                        dataByPeriod: investmentChartDataByPeriod,
+                        showsVariation: false
                     )
 
-                    Text("Estimativa: CDB usa CDI e Tesouro usa Selic na aplicação. Os demais tipos não têm rendimento simulado.")
+                    Text("Projeção com reinvestimento da mesma taxa diária até o prazo selecionado. As aplicações reais continuam vencendo no dia seguinte.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
 
@@ -221,7 +224,7 @@ private var investimentosCard: some View {
                             .strokeBorder(Constants.Colors.strokeGreen, lineWidth: 1)
             }
 
-            InvestimentosCard{
+            InvestimentosCard(animationTrigger: $dollarAnimationTrigger) {
                 isSheetShown = !isSheetShown
 
             }
@@ -231,6 +234,10 @@ private var investimentosCard: some View {
     private var investmentChartDataByPeriod: [ChartPeriod: [ChartDataPoint]] {
         let calendar = Calendar.current
         let now = Date()
+        let earningsByDay = homeViewModel.projectedInvestmentEarningsByDay(
+            through: 365,
+            asOf: now
+        )
         var dataByPeriod: [ChartPeriod: [ChartDataPoint]] = [:]
 
         for period in ChartPeriod.allCases {
@@ -243,24 +250,15 @@ private var investimentosCard: some View {
             case .oneYear: dayCount = 365
             }
 
-            guard let startDate = calendar.date(
-                byAdding: .day,
-                value: -dayCount,
-                to: now
-            ) else {
-                dataByPeriod[period] = []
-                continue
-            }
-
             dataByPeriod[period] = (0...dayCount).compactMap { offset in
                 guard let date = calendar.date(
                     byAdding: .day,
                     value: offset,
-                    to: startDate
+                    to: now
                 ) else {
                     return nil
                 }
-                let earnings = homeViewModel.investmentEarnings(asOf: date)
+                let earnings = earningsByDay[offset] ?? .zero
                 return ChartDataPoint(
                     date: date,
                     value: NSDecimalNumber(decimal: earnings).doubleValue
@@ -529,7 +527,8 @@ private var investmentDetailsSheet: some View {
                                return
                            }
                            amount = 0
-                           dismiss()
+                           isSheetShown = false
+                           selectedSheet = BottomSheetPage.default
                        } label: {
                            Text(investmentButtonTitle)
                                .font(.system(size: 16, weight: .bold))

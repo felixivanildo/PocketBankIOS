@@ -13,10 +13,18 @@ struct InvestimentosCard: View {
     let subTitle = Constants.Strings.investimentosSubTitulo
     let subTitle2 = Constants.Strings.investimentosSubTitulo2
 
+    @Binding
+    private var animationTrigger: Int
+
     let onOpenInvestments: () -> Void
 
-    @State
-    private var animationTrigger = 0
+    init(
+        animationTrigger: Binding<Int>,
+        onOpenInvestments: @escaping () -> Void
+    ) {
+        self._animationTrigger = animationTrigger
+        self.onOpenInvestments = onOpenInvestments
+    }
 
     @State
     private var coinSoundPlayer: AVAudioPlayer?
@@ -142,7 +150,10 @@ struct InvestimentosCard: View {
 }
 
 #Preview {
-    InvestimentosCard(onOpenInvestments: {})
+    InvestimentosCard(
+        animationTrigger: .constant(0),
+        onOpenInvestments: {}
+    )
         .padding()
         .background(Constants.Colors.backGroundGreen)
 }

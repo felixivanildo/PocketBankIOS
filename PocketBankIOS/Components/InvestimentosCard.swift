@@ -5,8 +5,9 @@
 //  Created by Filho, Ivanildo Felix da Silva on 03/12/26.
 //
 
-import SwiftUI
+import Foundation
 import AVFoundation
+import SwiftUI
 
 struct InvestimentosCard: View {
     let title = Constants.Strings.investimentosTitulo
@@ -26,8 +27,7 @@ struct InvestimentosCard: View {
         self.onOpenInvestments = onOpenInvestments
     }
 
-    @State
-    private var coinSoundPlayer: AVAudioPlayer?
+    @State private var coinSoundPlayer = CoinSoundPlayer()
 
     private let dollarFlights: [(x: CGFloat, y: CGFloat, delay: Double)] = [
         (-150, -100, 0.02),
@@ -89,7 +89,6 @@ struct InvestimentosCard: View {
                     .buttonStyle(.plain)
 
                     Button {
-                        playCoinSound()
                         animationTrigger += 1
                     } label: {
                         Image(systemName: "dollarsign.circle.fill")
@@ -125,26 +124,72 @@ struct InvestimentosCard: View {
                 }
             }
         }
-    }
-
-    private func playCoinSound() {
-        guard let soundURL = Bundle.main.url(
-            forResource: "coin-clink",
-            withExtension: "wav"
-        ) else {
-            NSLog("Missing coin-clink.wav in the app bundle")
-            return
+        .onChange(of: animationTrigger) { _, _ in
+            coinSoundPlayer.play()
         }
+    }
+}
 
+final class CoinSoundPlayer {
+    private static let soundData = createSoundData()
+    private var player: AVAudioPlayer?
+
+    func play() {
         do {
-            let player = try AVAudioPlayer(contentsOf: soundURL)
-            coinSoundPlayer = player
+            let player = try AVAudioPlayer(data: Self.soundData)
+            self.player = player
             guard player.prepareToPlay(), player.play() else {
-                NSLog("Unable to play coin-clink.wav")
+                NSLog("Unable to play coin sound")
                 return
             }
         } catch {
-            NSLog("Failed to load coin-clink.wav: %@", String(describing: error))
+            NSLog("Failed to load coin sound: %@", String(describing: error))
+        }
+    }
+
+    private static func createSoundData() -> Data {
+        let sampleRate = 22_050
+        let duration = 0.4
+        let sampleCount = Int(Double(sampleRate) * duration)
+        let dataSize = sampleCount * MemoryLayout<Int16>.size
+        var data = Data()
+
+        data.append(contentsOf: "RIFF".utf8)
+        append(UInt32(36 + dataSize), to: &data)
+        data.append(contentsOf: "WAVEfmt ".utf8)
+        append(UInt32(16), to: &data)
+        append(UInt16(1), to: &data)
+        append(UInt16(1), to: &data)
+        append(UInt32(sampleRate), to: &data)
+        append(UInt32(sampleRate * MemoryLayout<Int16>.size), to: &data)
+        append(UInt16(MemoryLayout<Int16>.size), to: &data)
+        append(UInt16(16), to: &data)
+        data.append(contentsOf: "data".utf8)
+        append(UInt32(dataSize), to: &data)
+
+        for index in 0..<sampleCount {
+            let time = Double(index) / Double(sampleRate)
+            let envelope = exp(-time * 9)
+            let attack = min(time / 0.003, 1)
+            let tone = sin(2 * Double.pi * 1_340 * time)
+                + 0.6 * sin(2 * Double.pi * 1_980 * time)
+                + 0.25 * sin(2 * Double.pi * 2_680 * time)
+            let sampleValue = tone / 1.85 * envelope * attack * 0.7
+            let sample = Int16(sampleValue * Double(Int16.max))
+            append(UInt16(bitPattern: sample), to: &data)
+        }
+
+        return data
+    }
+
+    private static func append(_ value: UInt16, to data: inout Data) {
+        data.append(UInt8(value & 0x00FF))
+        data.append(UInt8(value >> 8))
+    }
+
+    private static func append(_ value: UInt32, to data: inout Data) {
+        for byteIndex in 0..<4 {
+            data.append(UInt8((value >> (byteIndex * 8)) & 0x000000FF))
         }
     }
 }

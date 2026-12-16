@@ -1,7 +1,7 @@
 # 🐷 Pocket Bank Kids
 
 <p align="center">
-  <img src="PocketBankIOS/Assets.xcassets/AppIcon.appiconset/WhatsApp%20Image%202026-12-16%20at%2011.06.10.jpeg" alt="Logo do Pocket Bank Kids" width="180">
+  <img src="PocketBankIOS/Assets.xcassets/AppIcon.appiconset/WhatsApp Image 2026-12-16 at 12.58.02-2.jpeg" alt="Logo do Pocket Bank Kids" width="180">
 </p>
 
 ![Swift](https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white)

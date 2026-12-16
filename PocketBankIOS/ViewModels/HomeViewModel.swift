@@ -33,6 +33,7 @@ final class HomeViewModel {
             : state.bingoChallenges
         balanceMovements = state.movements
         investments = state.investments
+        refreshMaturedInvestments()
     }
 
     private static func defaultStorageState() -> PocketBankStorageState {
@@ -178,6 +179,17 @@ final class HomeViewModel {
         missions.filter { $0.status == .approved }
     }
 
+    var totalInvestmentEarnings: Decimal {
+        investmentEarnings(asOf: .now)
+    }
+
+    func investmentEarnings(asOf date: Date) -> Decimal {
+        investments.reduce(Decimal.zero) { total, investment in
+            guard investment.maturityDate <= date else { return total }
+            return total + investmentEarning(for: investment)
+        }
+    }
+
     var awaitingApprovalCount: Int {
         missions.filter {
             $0.status == .awaitingApproval
@@ -291,7 +303,8 @@ final class HomeViewModel {
     @discardableResult
     func invest(
         amount: Decimal,
-        in investment: InvestmentTypeModel
+        in investment: InvestmentTypeModel,
+        dailyReturnRatePercent: Decimal? = nil
     ) -> Bool {
         guard amount > 0, home.availableBalance >= amount else {
             return false
@@ -316,7 +329,8 @@ final class HomeViewModel {
             investmentName: name,
             investmentAcronym: acronym,
             investedAmount: amount,
-            liquidityRule: investment.investmentLiquidity
+            liquidityRule: investment.investmentLiquidity,
+            dailyReturnRatePercent: dailyReturnRatePercent
         )
         investments.insert(investmentRecord, at: 0)
         registerMovement(
@@ -326,6 +340,47 @@ final class HomeViewModel {
             relatedInvestmentID: investmentRecord.id
         )
         return true
+    }
+
+    func refreshMaturedInvestments(asOf date: Date = .now) {
+        let maturedIndices = investments.indices.filter {
+            investments[$0].returnedAt == nil &&
+                investments[$0].maturityDate <= date
+        }
+        guard !maturedIndices.isEmpty else { return }
+
+        for index in maturedIndices {
+            let investment = investments[index]
+            let returnedAmount = investment.investedAmount
+                + investmentEarning(for: investment)
+            investments[index].returnedAt = date
+            home.availableBalance += returnedAmount
+            appendMovement(
+                description: "Resgate de investimento: \(investment.investmentName)",
+                operationType: .entrance,
+                amount: returnedAmount,
+                relatedInvestmentID: investment.id
+            )
+        }
+        persistState()
+    }
+
+    private func investmentEarning(
+        for investment: InvestmentRecordModel
+    ) -> Decimal {
+        guard let dailyRate = investment.dailyReturnRatePercent else {
+            return .zero
+        }
+        return roundedToCents(
+            investment.investedAmount * dailyRate / 100
+        )
+    }
+
+    private func roundedToCents(_ amount: Decimal) -> Decimal {
+        var amount = amount
+        var roundedAmount = Decimal.zero
+        NSDecimalRound(&roundedAmount, &amount, 2, .bankers)
+        return roundedAmount
     }
     
     // MARK: - Bingo

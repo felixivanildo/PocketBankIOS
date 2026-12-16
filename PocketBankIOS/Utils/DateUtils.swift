@@ -40,7 +40,7 @@ func formatToBrazilianDate(_ dateString: String) -> String {
 }
 
 var formattedMeetingDate: String {
-    var selicRate: SelicRateModel? = nil
+    let selicRate: SelicRateModel? = nil
 
     guard let isoString = selicRate?.dataReuniaoCopom else { return "" }
     

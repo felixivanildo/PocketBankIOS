@@ -1,9 +1,13 @@
 # 🐷 Pocket Bank Kids
 
+<p align="center">
+  <img src="PocketBankIOS/Assets.xcassets/AppIcon.appiconset/WhatsApp%20Image%202026-12-16%20at%2011.06.10.jpeg" alt="Logo do Pocket Bank Kids" width="180">
+</p>
+
 ![Swift](https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-007AFF?logo=swift&logoColor=white)
 ![Platform](https://img.shields.io/badge/Plataforma-iOS-black?logo=apple)
-![API](https://img.shields.io/badge/API-Frankfurter-green)
+![APIs](https://img.shields.io/badge/APIs-Frankfurter%20%2B%20BCB-green)
 
 ## 📖 Sobre o projeto
 
@@ -50,6 +54,10 @@ A criança pode utilizar o saldo virtual para solicitar recompensas. O valor cor
 
 Área destinada a incentivar a economia e o planejamento financeiro, apresentando à criança o conceito de guardar recursos para objetivos futuros.
 
+### Investimentos simulados
+
+O cofrinho também permite conhecer opções de renda fixa, como CDB e Tesouro Direto. As taxas CDI e Selic são consultadas no Banco Central quando disponíveis. As aplicações são educativas, retornam ao saldo no dia seguinte e alimentam uma previsão de rendimento baseada nos registros salvos. A previsão é uma simulação e não representa retorno garantido.
+
 ### Conversor de moedas
 
 Consulta de taxas de câmbio por meio da API Frankfurter, com seleção de moedas e apresentação dos valores convertidos em relação ao real.
@@ -57,6 +65,31 @@ Consulta de taxas de câmbio por meio da API Frankfurter, com seleção de moeda
 ### Evolução cambial
 
 Visualização gráfica da evolução das taxas de câmbio, permitindo compreender como o valor de uma moeda varia ao longo do tempo. A granularidade depende dos dados disponibilizados pela API.
+
+## 🌐 APIs consultadas
+
+As consultas são públicas e feitas pela internet, sem chave de API configurada no aplicativo.
+
+| Serviço | Endpoint utilizado | Uso |
+|---|---|---|
+| Frankfurter | [`/v2/rates?base=BRL`](https://api.frankfurter.dev/v2/rates?base=BRL) | Consulta taxas de câmbio com base no real. |
+| Banco Central — CDI | [`SGS série 12`](https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados/ultimos/1?formato=json) | Obtém o último valor diário do CDI; o app calcula uma estimativa anual usando 252 dias úteis. |
+| Banco Central — Selic | [`Taxa Selic mais recente`](https://bcb.gov.br/api/servico/sitebcb/taxaselic/ultima?withCredentialss=false) | Obtém a meta Selic e a data de referência para exibição e simulações. |
+
+O Banco Central pode atualizar os dados em frequências diferentes; as taxas apresentadas são referências e não cotações garantidas. Embora existam códigos SGS para IPCA (443) e Selic (11) nas constantes do projeto, essas séries não são consultadas pelos serviços ativos atualmente.
+
+## 💾 Armazenamento local
+
+O estado da aplicação é codificado em JSON e salvo localmente em `UserDefaults`, pela implementação `UserDefaultsPocketBankStorage`. O registro `pocketbank.appState` inclui saldo, missões, recompensas, desafios do bingo, movimentações e investimentos. O armazenamento também reconhece a chave legada `pocketbank.balanceStorage` para recuperar saldos e movimentações de versões anteriores.
+
+Os nomes personalizados dos perfis do responsável e da criança são salvos separadamente com `@AppStorage`. Os dados permanecem neste dispositivo; não há sincronização com nuvem nem transações financeiras reais.
+
+## ✨ Animações e áudio
+
+- Os desafios do bingo viram com animação de mola; concluir e desvirar um desafio atualiza o saldo e o extrato.
+- Ao fechar o sheet de investimentos ou tocar no ícone de cifrões, símbolos de dinheiro voam ao redor do card.
+- Ao solicitar um prêmio, cópias animadas do símbolo específico daquele prêmio saem do card.
+- Os efeitos dos cifrões e dos prêmios incluem um breve som de moeda sintetizado em memória.
 
 ## 📋 Regras de negócio
 
@@ -84,6 +117,7 @@ As regras abaixo descrevem o comportamento funcional previsto para o aplicativo.
 | Xcode | Desenvolvimento e execução do aplicativo |
 | REST / JSON | Integração com serviços externos |
 | Frankfurter API | Consulta de taxas de câmbio |
+| API do Banco Central (SGS e taxa Selic) | Consulta de referências de CDI e Selic |
 | Git e GitHub | Versionamento e colaboração |
 
 ## 🏗️ Organização da aplicação
@@ -100,9 +134,25 @@ PocketBankIOS/
 └── README.md
 ```
 
+## 🎨 Constantes e conversão de cores
+
+As definições compartilhadas ficam em [`PocketBankConstants.swift`](PocketBankIOS/Constants/PocketBankConstants.swift), agrupadas por finalidade:
+
+- `Constants.Colors`: paleta de cores da interface.
+- `Constants.Layout`: medidas e dimensões reutilizadas pelos componentes.
+- `Constants.Strings`: textos exibidos nas telas.
+- `Constants.API`: URLs e códigos de séries usados nas integrações.
+
+As cores da paleta são escritas como valores hexadecimais e convertidas para `SwiftUI.Color` pela extensão [`ToHexColor.swift`](PocketBankIOS/Utils/ToHexColor.swift). Por exemplo, `Color("#078F98")` cria a cor verde-azulada. O inicializador aceita os formatos RGB de 3 dígitos, RGB de 6 dígitos e ARGB de 8 dígitos (alfa primeiro); quando o número de dígitos não corresponde a esses formatos, retorna preto opaco.
+
 ## 🌐 Integração com API externa
 
 O projeto utiliza a [Frankfurter API](https://frankfurter.dev/) para consultar taxas de câmbio de referência. A API é pública e não exige chave de autenticação para o uso público padrão.
+
+Também são utilizadas APIs públicas do Banco Central do Brasil (BCB), sem chave de autenticação. A série SGS 12 fornece o último valor diário do CDI, convertido pelo aplicativo em uma estimativa anual com base em 252 dias úteis. A API de taxa Selic fornece a meta Selic mais recente e sua data de referência. Esses dados são usados para exibir taxas e apoiar as simulações de investimentos; não realizam operações financeiras.
+
+- [CDI — SGS série 12](https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados/ultimos/1?formato=json)
+- [Meta Selic mais recente](https://bcb.gov.br/api/servico/sitebcb/taxaselic/ultima?withCredentialss=false)
 
 As taxas de referência não representam necessariamente cotações de mercado em tempo real. A consulta depende da disponibilidade da internet e do serviço externo.
 
